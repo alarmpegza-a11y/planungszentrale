@@ -1,0 +1,1474 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F6F9">
+<title>PE Planungszentrale – GZA & Zeichnerauslastung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#F4F6F9;--surface:#FFFFFF;--surface-2:#F7F9FB;--line:#E3E8EE;--line-strong:#C8D1DB;
+  --ink:#141C26;--ink-2:#4B5868;--ink-3:#8492A3;
+  --accent:#2457C5;--accent-soft:#E7EEFC;
+  --ok:#1F8A55;--ok-soft:#E2F4EA;--warn:#B7740A;--warn-soft:#FDF1DC;--bad:#C73A2B;--bad-soft:#FCE6E3;--grey-soft:#EEF1F5;
+  --shadow:0 1px 2px rgba(20,28,38,.05),0 4px 14px rgba(20,28,38,.05);
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--num:"Barlow Condensed","Arial Narrow",var(--font);
+  --r:12px;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F141A;--surface:#171E26;--surface-2:#1D252F;--line:#28323E;--line-strong:#3A4654;--ink:#E8EDF2;--ink-2:#AAB6C3;--ink-3:#7C8998;--accent:#7EA6F2;--accent-soft:#1D2C47;--ok:#58C48C;--ok-soft:#173226;--warn:#E8B04E;--warn-soft:#382B15;--bad:#F07B6C;--bad-soft:#41201C;--grey-soft:#222B36;--shadow:none;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F141A;--surface:#171E26;--surface-2:#1D252F;--line:#28323E;--line-strong:#3A4654;--ink:#E8EDF2;--ink-2:#AAB6C3;--ink-3:#7C8998;--accent:#7EA6F2;--accent-soft:#1D2C47;--ok:#58C48C;--ok-soft:#173226;--warn:#E8B04E;--warn-soft:#382B15;--bad:#F07B6C;--bad-soft:#41201C;--grey-soft:#222B36;--shadow:none;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.layout{display:grid;grid-template-columns:232px 1fr;height:100%}
+.sidebar{background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 12px;gap:20px;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;font-weight:700;line-height:1.15;padding:0 6px}
+.brand small{display:block;font-weight:500;color:var(--ink-3);font-size:12px}
+.logo{background:linear-gradient(135deg,#2457C5,#3B7BE8);color:#fff;font-family:var(--num);font-weight:700;font-size:19px;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;flex:none}
+nav.side{display:flex;flex-direction:column;gap:2px}
+nav.side button{background:none;border:0;text-align:left;padding:9px 10px;border-radius:9px;color:var(--ink-2);cursor:pointer;display:flex;gap:10px;align-items:center;font-weight:500}
+nav.side button:hover{background:var(--surface-2);color:var(--ink)}
+nav.side button[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+nav.side .i{width:20px;text-align:center;font-size:15px}
+.badge{margin-left:auto;background:var(--bad);color:#fff;border-radius:10px;font-size:11px;font-weight:700;padding:1px 7px;min-width:20px;text-align:center}
+.badge.w{background:var(--warn)}
+.sidebar-foot{margin-top:auto;font-size:12px;color:var(--ink-3);padding:0 6px}
+.sidebar-foot b{color:var(--ink)}
+main{display:flex;flex-direction:column;min-width:0;height:100%;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;padding:14px 26px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
+.top h1{font-size:20px;font-weight:700;margin:0;margin-right:auto;letter-spacing:-.2px}
+.seg{display:inline-flex;background:var(--grey-soft);border-radius:9px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:5px 12px;cursor:pointer;font-size:13px;color:var(--ink-2);border-radius:7px;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.content{flex:1;overflow:auto;padding:22px 26px 48px}
+.btn{border:1px solid var(--line-strong);background:var(--surface);padding:7px 13px;border-radius:9px;cursor:pointer;font-weight:600;white-space:nowrap;font-size:13px}
+.btn:hover{border-color:var(--ink-3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+.btn.small{padding:4px 10px;font-size:12px}
+.btn.ghost{border-color:transparent;background:none;color:var(--accent)}
+.btn[disabled]{opacity:.5;cursor:default}
+.icon{border:0;background:none;font-size:24px;cursor:pointer;color:var(--ink-3);line-height:1;padding:4px 8px}
+h2{font-weight:700;font-size:16px;margin:0;letter-spacing:-.1px}
+h3{font-weight:700;font-size:14px;margin:0 0 8px}
+.muted{color:var(--ink-3)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-bottom:18px;box-shadow:var(--shadow)}
+.panel-head{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:14px}
+.panel-head p{margin:0;color:var(--ink-3);font-size:13px}
+.spacer{margin-left:auto}
+.counts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.count{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;cursor:pointer;text-align:left;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.count::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--line-strong)}
+.count b{display:block;font-family:var(--num);font-size:34px;line-height:1;font-weight:700;margin-bottom:4px}
+.count span{color:var(--ink-2);font-size:13px;font-weight:500}
+.count.rot::before{background:var(--bad)}.count.rot b{color:var(--bad)}
+.count.gelb::before{background:var(--warn)}.count.gelb b{color:var(--warn)}
+.count.blau::before{background:var(--accent)}.count.blau b{color:var(--accent)}
+.scroll-x{overflow-x:auto}
+table.heat{border-collapse:separate;border-spacing:4px;width:100%}
+.heat th{font-weight:500;font-size:12px;color:var(--ink-3);text-align:center;padding:2px;white-space:nowrap}
+.heat th.row{text-align:left;color:var(--ink);font-size:13px;font-weight:600;padding-right:10px;white-space:normal;line-height:1.25;cursor:pointer}
+.heat th.row small{display:block;color:var(--ink-3);font-weight:400;font-size:11px}
+.heat th.now{color:var(--accent);font-weight:700}
+.heat td{min-width:44px;height:36px;text-align:center;border-radius:8px;font-family:var(--num);font-size:16px;font-weight:700}
+.heat tr.grp th{padding-top:12px;font-size:13px;font-weight:700;color:var(--ink-2);text-align:left}
+.l0{background:var(--grey-soft);color:var(--ink-3)}.l1{background:var(--ok-soft);color:var(--ok)}
+.l2{background:color-mix(in srgb,var(--ok) 30%,var(--surface));color:var(--ink)}
+.l3{background:var(--warn-soft);color:var(--warn)}.l4{background:var(--bad);color:#fff}
+.legend{display:flex;gap:8px 14px;flex-wrap:wrap;font-size:12px;color:var(--ink-3);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:5px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;border:1px solid rgba(0,0,0,.15);margin-right:6px;vertical-align:0}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.dot.rot{background:var(--bad)}.dot.gelb{background:var(--warn)}.dot.gruen{background:var(--ok)}.dot.grau{background:var(--line-strong)}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11.5px;font-weight:600;background:var(--grey-soft);color:var(--ink-2);white-space:nowrap;margin:2px 4px 0 0;line-height:1.5}
+.chip.gza{background:var(--accent-soft);color:var(--accent)}
+.chip.prov{background:var(--warn-soft);color:var(--warn)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.sent{background:#E6F0FF;color:#1D4FB8}
+:root[data-theme="dark"] .chip.sent{background:#1D2C47;color:#8FB3F5}
+.reason{font-size:12.5px;color:var(--ink-2)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input,select,textarea{background:var(--surface);border:1px solid var(--line-strong);border-radius:9px;padding:7px 10px;max-width:100%}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);padding:0}
+textarea{width:100%;min-height:80px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.empty{padding:30px;text-align:center;color:var(--ink-3)}
+.hint{font-size:12.5px;color:var(--ink-3);margin:8px 0 0}
+/* Auftragskarten (Prioliste) */
+.cards{display:flex;flex-direction:column;gap:8px}
+.ocard{display:grid;grid-template-columns:108px minmax(0,1fr) 150px 340px;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line-strong);border-radius:var(--r);padding:12px 16px;cursor:pointer;box-shadow:var(--shadow)}
+.ocard:hover{border-color:var(--line-strong)}
+.ocard.rot{border-left-color:var(--bad)}.ocard.gelb{border-left-color:var(--warn)}.ocard.gruen{border-left-color:var(--ok)}.ocard.grau{border-left-color:var(--line-strong);opacity:.75}
+.gzadate{font-family:var(--num);font-size:26px;font-weight:700;line-height:1}
+.gzadate small{display:block;font-family:var(--font);font-size:11px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+.ocard .ttl{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis}
+.ocard .sub{color:var(--ink-3);font-size:12.5px;margin-top:1px}
+.ocard .msg{font-size:12.5px;font-weight:600;margin-top:4px}
+.ocard .msg.rot{color:var(--bad)}.ocard .msg.gelb{color:var(--warn)}.ocard .msg.gruen{color:var(--ok)}
+.hours b{font-family:var(--num);font-size:22px;line-height:1}
+.hours .reason{line-height:1.35}
+.ocard select{width:100%;padding:6px 8px;font-size:13px;border-radius:8px}
+.ocard .stack{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.lab{display:block;font-size:10.5px;color:var(--ink-3);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+/* Wochenplanung */
+.planbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.board{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow);max-height:calc(100vh - 200px)}
+.board table{border-collapse:separate;border-spacing:0;min-width:100%}
+.board th,.board td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:top}
+.board thead th{position:sticky;top:0;z-index:3;background:var(--surface-2);padding:9px 10px;text-align:left;font-size:12px;color:var(--ink-2);font-weight:600;min-width:220px}
+.board thead th.now{color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+.board thead th.od{min-width:200px;color:var(--bad)}
+.board thead th b{display:block;font-size:14px;color:var(--ink)}
+.board thead th.now b{color:var(--accent)}
+.board .zcol{position:sticky;left:0;z-index:2;background:var(--surface);min-width:190px;max-width:190px;padding:10px 12px}
+.board thead .zcol{z-index:4;background:var(--surface-2)}
+.board .zname{font-weight:700;font-size:13.5px}
+.board .zmeta{font-size:11.5px;color:var(--ink-3);margin:2px 0 6px}
+.board td.cell{padding:6px;min-height:70px}
+.board td.cell.drop{background:var(--accent-soft)}
+.board td.cell.hol{background:repeating-linear-gradient(135deg,var(--grey-soft) 0 5px,transparent 5px 10px)}
+.board tr.grp td{background:var(--surface-2);font-weight:700;font-size:12px;color:var(--ink-2);padding:6px 12px;position:sticky;left:0}
+.load{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11.5px;color:var(--ink-3);font-weight:600}
+.load .pbar{flex:1}
+.pbar{height:6px;border-radius:4px;background:var(--grey-soft);overflow:hidden;min-width:40px}
+.pbar i{display:block;height:100%;border-radius:4px}
+.abs{display:block;font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 7px;margin-bottom:5px;color:#fff;cursor:pointer}
+.task{display:block;border:1px solid var(--line);border-left:3px solid var(--line-strong);background:var(--surface);border-radius:8px;padding:6px 8px;margin-bottom:5px;cursor:grab;font-size:12.5px;line-height:1.3}
+.task:hover{box-shadow:var(--shadow);border-color:var(--line-strong)}
+.task.rot{border-left-color:var(--bad)}.task.gelb{border-left-color:var(--warn)}.task.gruen{border-left-color:var(--ok)}.task.grau{border-left-color:var(--line-strong);opacity:.7}
+.task .t{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.task .m{color:var(--ink-3);font-size:11.5px;margin-top:2px}
+.task.dragging{opacity:.4}
+.addabs{font-size:11.5px;padding:2px 8px}
+/* Formulare */
+.formgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.formgrid label,.fl{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink-2);font-weight:600}
+.colormap{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;max-width:640px}
+.colormap .swbig{width:44px;height:28px;border-radius:7px;border:1px solid var(--line-strong)}
+.rows{display:flex;flex-direction:column;gap:8px}
+.zrow{display:grid;grid-template-columns:minmax(0,1.3fr) 150px 110px 100px 80px auto;gap:10px;align-items:end;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.zrow input,.zrow select{width:100%}
+.zrow .absl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+/* Kalkulation */
+.kalk{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.krow{display:grid;grid-template-columns:minmax(0,1fr) 80px 80px 64px;gap:6px 8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.krow.head{border-top:0;font-size:11px;color:var(--ink-3);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.krow input{width:100%;text-align:right;padding:6px}
+.krow input.name{text-align:left}
+.krow .sum{text-align:right;font-family:var(--num);font-weight:700;font-size:17px}
+.ktotal{display:flex;justify-content:space-between;align-items:baseline;background:var(--warn-soft);border-radius:9px;padding:9px 12px;margin-top:8px;font-weight:600}
+.ktotal b{font-family:var(--num);font-size:22px}
+.result{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.result div{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--ink-2)}
+.result b{display:block;font-family:var(--num);font-size:28px;color:var(--ink);line-height:1.1}
+.result .hl{border-color:var(--accent);background:var(--accent-soft)}
+table.grid{border-collapse:collapse;width:100%;font-size:13px}
+.grid th{text-align:left;font-weight:600;color:var(--ink-3);border-bottom:1px solid var(--line-strong);padding:8px;white-space:nowrap;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px}
+.grid td{border-bottom:1px solid var(--line);padding:8px}
+.grid td.num,.grid th.num{text-align:right;font-variant-numeric:tabular-nums}
+.grid tr.click{cursor:pointer}.grid tr.click:hover td{background:var(--surface-2)}
+/* Dialog */
+dialog{border:0;border-radius:16px;padding:0;width:min(780px,96vw);background:var(--surface);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(15,22,30,.5)}
+dialog header{display:flex;align-items:flex-start;justify-content:space-between;padding:18px 22px 8px;gap:10px}
+dialog header h2{font-size:18px}
+dialog header p{margin:3px 0 0;color:var(--ink-3);font-size:13px}
+#fields{padding:6px 22px 4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;max-height:64vh;overflow:auto}
+#fields label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink-2);font-weight:600}
+#fields .full{grid-column:1/-1}
+#fields .sec{grid-column:1/-1;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-3);font-weight:700;margin-top:6px;border-top:1px solid var(--line);padding-top:12px}
+.four{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.chain{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:12px;color:var(--ink-2)}
+.chain div{padding:9px 12px;border-right:1px solid var(--line);background:var(--surface-2)}
+.chain div:last-child{border-right:0}
+.chain b{display:block;font-family:var(--num);font-size:20px;color:var(--ink)}
+.chain .key{background:var(--accent-soft)}
+.chain .msgs{grid-column:1/-1;background:var(--surface);border-top:1px solid var(--line)}
+.memo{font-size:12.5px;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;white-space:pre-line}
+dialog footer{display:flex;gap:8px;justify-content:flex-end;padding:14px 22px;border-top:1px solid var(--line);margin-top:12px}
+dialog footer .left{margin-right:auto}
+.error{color:var(--bad);padding:0 22px;margin:6px 0 0;font-size:13px;min-height:1em}
+#toast{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:10px;z-index:60;font-weight:500;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.banner{background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);border-radius:var(--r);padding:10px 14px;margin-bottom:16px;font-size:13px}
+.banner:empty{display:none}
+.bnav{display:none}
+.sheet{position:fixed;inset:0;z-index:55;background:rgba(15,22,30,.45);display:flex;align-items:flex-end}
+.sheet[hidden]{display:none}
+.sheet>div{background:var(--surface);width:100%;border-radius:18px 18px 0 0;padding:10px 10px calc(14px + env(safe-area-inset-bottom,0px))}
+.sheet button{display:flex;gap:12px;width:100%;background:none;border:0;padding:14px 12px;font-size:16px;text-align:left;border-radius:10px}
+.sheet button:active{background:var(--surface-2)}
+.m-only{display:none}
+@media (min-width:761px){#toast{bottom:24px}}
+@media (max-width:1180px) and (min-width:761px){.ocard{grid-template-columns:104px minmax(0,1fr) 150px}.ocard .zst{grid-column:2/-1}}
+/* ===== Handy ===== */
+@media (max-width:760px){
+  body{font-size:15px}
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .top{padding:10px 14px;gap:8px}
+  .top h1{font-size:19px}
+  .top .seg{order:3;width:100%}.top .seg button{flex:1;padding:7px 4px}
+  .content{padding:12px 12px calc(86px + env(safe-area-inset-bottom,0px))}
+  .panel{padding:14px}
+  .counts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .count{padding:11px 13px}.count b{font-size:28px}
+  .counts .count:last-child:nth-child(odd){grid-column:1/-1}
+  .heat td{min-width:0;height:34px;font-size:14px}.heat th{font-size:10.5px}.heat th.row{font-size:12px;max-width:96px}
+  .m-only{display:block}.d-only{display:none!important}
+  .ocard{grid-template-columns:1fr 1fr;gap:10px 12px;padding:12px 14px}
+  .ocard>.main{grid-column:1/-1;order:-1}
+  .ocard .zst{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ocard select{font-size:15px;padding:8px}
+  .filters select,.filters input[type=date]{flex:1 1 44%;min-width:0}
+  .filters .fl{flex:1 1 44%}.filters .fl select,.filters .fl input{width:100%}
+  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--surface);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
+  .bnav button{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--ink-3);padding:6px 0;position:relative;font-weight:500}
+  .bnav .i{font-size:19px;line-height:1}
+  .bnav button[aria-current="page"]{color:var(--accent);font-weight:700}
+  .bnav .badge{position:absolute;top:0;left:56%;font-size:10px;padding:0 5px;min-width:16px}
+  dialog{width:100vw;max-width:100vw;height:100%;max-height:100%;border-radius:0;margin:0}
+  dialog[open]{display:flex;flex-direction:column}
+  dialog form{display:flex;flex-direction:column;height:100%}
+  #fields{grid-template-columns:1fr;max-height:none;flex:1;padding-bottom:20px}
+  .four{grid-template-columns:1fr 1fr}
+  dialog footer{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+  .krow{grid-template-columns:minmax(0,1fr) 62px 62px 54px}
+  .zrow{grid-template-columns:1fr 1fr}
+  .zrow>.nm{grid-column:1/-1}
+  .mweek{display:flex;flex-direction:column;gap:12px}
+  .mz{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ===== v6 Ergänzungen ===== */
+.counts{grid-template-columns:repeat(6,minmax(0,1fr))}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.dates{display:grid;grid-template-columns:repeat(3,auto);gap:2px 10px;font-size:12px;color:var(--ink-2);margin-top:4px}
+.dates b{color:var(--ink);font-weight:600}
+.chip.grad{background:#EEE7FB;color:#6A3FB5}
+.chip.st-pla{background:#E3F2FD;color:#1565C0}.chip.st-aus{background:#E0F2F1;color:#00796B}.chip.st-gesendet{background:#E6F0FF;color:#1D4FB8}.chip.st-kor{background:#FFF3E0;color:#C25E00}.chip.st-gezeichnet{background:#FFF9C4;color:#8A6D00}.chip.st-erledigt{background:var(--ok-soft);color:var(--ok)}.chip.st-offen{background:var(--grey-soft);color:var(--ink-2)}
+/* Kalender */
+.cal{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow);overflow:hidden}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-grid.wk{grid-template-columns:repeat(5,minmax(0,1fr))}
+.cal-h{padding:8px 10px;font-size:11.5px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.4px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.cal-d{min-height:118px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;cursor:pointer;min-width:0}
+.cal-grid .cal-d:nth-child(7n){border-right:0}
+.cal-d.other{background:var(--surface-2);color:var(--ink-3)}
+.cal-d.today .num{background:var(--accent);color:#fff}
+.cal-d.hol{background:repeating-linear-gradient(135deg,var(--grey-soft) 0 5px,transparent 5px 10px)}
+.cal-d .num{display:inline-flex;width:24px;height:24px;border-radius:12px;align-items:center;justify-content:center;font-weight:700;font-size:12.5px;margin-bottom:4px}
+.wk .cal-d{min-height:420px}
+.ev{display:block;font-size:11.5px;line-height:1.3;border-radius:6px;padding:3px 6px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-left:3px solid transparent}
+.wk .ev,.dayl .ev{white-space:normal;font-size:12.5px;padding:6px 8px}
+.ev.lief{background:#E6F0FF;color:#1D4FB8;border-left-color:#1D4FB8}
+.ev.prod{background:#EEE7FB;color:#6A3FB5;border-left-color:#6A3FB5}
+.ev.gza{background:var(--warn-soft);color:#8A5600;border-left-color:var(--warn)}
+.ev.gza.rot{background:var(--bad-soft);color:var(--bad);border-left-color:var(--bad)}
+.ev.done{opacity:.5}
+.more{font-size:11px;color:var(--ink-3);font-weight:600}
+.dayl{padding:14px}
+.dayl h3{margin:14px 0 8px}
+.dots{display:flex;gap:3px;flex-wrap:wrap}
+.dots i{width:7px;height:7px;border-radius:50%}
+/* Verkauf */
+.big3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.kpi{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .v{font-family:var(--num);font-size:34px;font-weight:700;line-height:1.05}
+.kpi .l{font-size:12.5px;color:var(--ink-2);font-weight:600}
+.kpi .s{font-size:12px;color:var(--ink-3);margin-top:3px}
+/* Login / Benutzer */
+#gate{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+#gate[hidden]{display:none}
+.gate{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:28px;width:min(420px,100%)}
+.gate h2{font-size:20px;margin:12px 0 4px}
+.gate label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-top:12px}
+.gate input{width:100%;padding:10px 12px}
+.gate .btn{width:100%;padding:10px;margin-top:14px;font-size:14px}
+.gate .msg{margin-top:12px;font-size:13px;color:var(--ink-2)}
+.gate .msg.err{color:var(--bad)}
+.urow{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface-2)}
+.urow .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 14px;margin-top:10px}
+.urow label.cb{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:500;color:var(--ink)}
+.userbox{font-size:12px;color:var(--ink-2);word-break:break-all}
+/* Druck / PDF */
+#print{display:none}
+@media print{
+  body{background:#fff}
+  .layout,.bnav,#toast,.sheet,#gate,dialog{display:none!important}
+  #print{display:block;font-family:var(--font);color:#000;font-size:10.5pt}
+  #print h1{font-size:16pt;margin:0 0 2pt}
+  #print p{margin:0 0 10pt;color:#444}
+  #print table{border-collapse:collapse;width:100%}
+  #print th{text-align:left;border-bottom:1.5pt solid #000;padding:4pt;font-size:9pt}
+  #print td{border-bottom:.5pt solid #bbb;padding:4pt;vertical-align:top}
+  #print tr{page-break-inside:avoid}
+  @page{size:A4 landscape;margin:12mm}
+}
+@media (max-width:760px){
+  .counts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .counts .count:last-child:nth-child(odd){grid-column:auto}
+  .cal-d{min-height:52px;padding:3px}
+  .cal-d .num{width:22px;height:22px;font-size:11.5px;margin-bottom:2px}
+  .cal-h{padding:6px 2px;text-align:center;font-size:10px}
+  .dates{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div id="gate" hidden></div>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand"><span class="logo">PE</span><div>Planungszentrale<small>Technisches Büro · GIS</small></div></div>
+    <nav class="side" id="nav" aria-label="Ansichten"></nav>
+    <div class="sidebar-foot" id="foot"></div>
+  </aside>
+  <main>
+    <header class="top">
+      <h1 id="title">Übersicht</h1>
+      <div class="seg" role="group" aria-label="GZA-Filter" id="gzaSeg"><button data-gza="alle">Alle</button><button data-gza="ohne">Ohne GZA</button><button data-gza="nur">Nur GZA</button></div>
+      <button class="btn primary" id="new">＋ Auftrag</button>
+    </header>
+    <div class="content" id="content"><div id="banner" class="banner"></div><div id="page"></div></div>
+  </main>
+</div>
+<nav class="bnav" id="bnav" aria-label="Ansichten"></nav>
+<div class="sheet" id="more" hidden><div id="moreList"></div></div>
+<dialog id="dialog"><form id="form" method="dialog"><header><div><h2 id="modalTitle"></h2><p id="modalSubtitle"></p></div><button type="button" class="icon" id="close" aria-label="Schliessen">×</button></header><div id="fields"></div><p class="error" id="error" role="alert"></p><footer><button type="button" class="btn danger left" id="del">Löschen</button><button type="button" class="btn" id="cancel">Abbrechen</button><button class="btn primary" id="submit">Speichern</button></footer></form></dialog>
+<div id="toast" role="status" hidden></div>
+<div id="print"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   ANMELDUNG / FIREBASE
+   Solange FIREBASE_CONFIG = null ist, läuft das Tool lokal im Browser
+   (ohne Anmeldung). Für den Betrieb mit Login die Konfiguration aus der
+   Firebase-Konsole einsetzen und die Datei firestore.rules veröffentlichen.
+   ===================================================================== */
+const FIREBASE_CONFIG = { apiKey: "AIzaSyCQMYw8X3XwWmkel436gFVyeHEqUBL5Z44", authDomain: "froh-tech.firebaseapp.com", projectId: "froh-tech", storageBucket: "froh-tech.firebasestorage.app", messagingSenderId: "921872808969", appId: "1:921872808969:web:544ad0cc5ac3310a5f0cd8" };
+const ADMIN_EMAIL = "r.felber@pe-fabrikation.ch";
+const DOMAIN = "pe-fabrikation.ch";
+const FB_VER = "10.12.2";
+
+/* ================= Grundlagen ================= */
+const KEY = "pe-planungszentrale-v2";
+const STATUS = [["offen", "Offen"], ["pla", "PLA erh. – Unterlagen da"], ["aus", "AUS erl. – Ausmass erledigt"], ["gesendet", "GZA gesendet"], ["kor", "KOR erh. – Korrex erhalten"], ["gezeichnet", "Gezeichnet (gelb)"], ["erledigt", "Erledigt"]];
+const STATUS_KURZ = { offen: "Offen", pla: "PLA erh.", aus: "AUS erl.", gesendet: "GZA ges.", kor: "KOR erh.", gezeichnet: "Gezeichnet", erledigt: "Erledigt" };
+const RANK = { offen: 0, pla: 1, aus: 2, gesendet: 3, kor: 4, gezeichnet: 5, erledigt: 6 };
+const KOMPLEX = [["einfach", "Einfach (E)", "E"], ["durchschnitt", "Mittel (M)", "M"], ["komplex", "Schwer (S)", "S"]];
+const GRAD = { E: "einfach", M: "durchschnitt", S: "komplex" };
+const PHASEN = [["aktiv", "Aktiv – wird gezeichnet"], ["gezeichnet", "Gezeichnet (IST-Stunden)"], ["erledigt", "Erledigt / produziert"], ["", "nicht übernehmen"]];
+const ABS = [["ferien", "Ferien", "#3C7DD9"], ["krank", "Krankheit", "#D2483A"], ["frei", "Frei", "#7D8A99"], ["kurs", "Kurs / Schule", "#8A55C4"], ["militaer", "Militär / ZS", "#5E8A2E"], ["andere", "Andere", "#C27C0E"]];
+const absT = k => ABS.find(x => x[0] === k) || ABS[5];
+const statusName = s => (STATUS.find(x => x[0] === s) || [s, s])[1];
+const kName = k => (KOMPLEX.find(x => x[0] === k) || KOMPLEX[1])[1];
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+const r1 = n => Math.round((Number(n) || 0) * 10) / 10;
+const fmtH = n => r1(n).toLocaleString("de-CH") + " h";
+const pad = n => String(n).padStart(2, "0");
+const toD = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d, 12); };
+const toS = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const todayS = () => toS(new Date());
+const addDays = (s, n) => { const d = toD(s); d.setDate(d.getDate() + n); return toS(d); };
+const WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const fmtD = s => { if (!s) return "–"; const d = toD(s); return pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "."; };
+const fmtDW = s => s ? WD[toD(s).getDay()] + " " + fmtD(s) : "–";
+const fmtDL = s => { if (!s) return "–"; const d = toD(s); return WD[d.getDay()] + " " + pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + d.getFullYear(); };
+const chDate = s => s ? s.slice(8, 10) + "." + s.slice(5, 7) + "." + s.slice(0, 4) : "";
+const monday = s => { const d = toD(s); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return toS(d); };
+function isoWeek(s) { const d = toD(s); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 86400000 + 1) / 7); }
+function isoYear(s) { const d = toD(s); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); return d.getFullYear(); }
+function kwMonday(y, wk) { const j4 = new Date(y, 0, 4, 12); j4.setDate(j4.getDate() - (j4.getDay() + 6) % 7 + (wk - 1) * 7); return toS(j4); }
+const isMobile = () => window.matchMedia("(max-width:760px)").matches;
+function isHoliday(s) { return ((db && db.settings.holidays) || []).some(h => h.von && h.bis && s >= h.von && s <= h.bis); }
+const isWeekday = s => { const w = toD(s).getDay(); return w !== 0 && w !== 6; };
+const isWorkday = s => isWeekday(s) && !isHoliday(s);
+function prevWorkday(s) { let x = s, g = 0; while (!isWorkday(x) && g++ < 60) x = addDays(x, -1); return x; }
+function nextWorkday(s) { let x = s, g = 0; while (!isWorkday(x) && g++ < 60) x = addDays(x, 1); return x; }
+function backWorkdays(s, n) { let x = prevWorkday(s); for (let i = 0; i < n; i++) x = prevWorkday(addDays(x, -1)); return x; }
+/* n Arbeitstage (Mo–Fr) vor dem Datum; fällt das Ergebnis in die Betriebsferien, gilt der letzte Arbeitstag davor */
+function frist(s, n) { let x = s, i = 0, g = 0; while (i < n && g++ < 400) { x = addDays(x, -1); if (isWeekday(x)) i++; } return prevWorkday(x); }
+function workdaysBetween(a, b) { const o = []; if (!a || !b || a > b) return o; let x = a, g = 0; while (x <= b && g++ < 1500) { if (isWorkday(x)) o.push(x); x = addDays(x, 1); } return o; }
+function weekdaysBetween(a, b) { let n = 0, x = a, g = 0; if (!a || !b) return 0; if (a > b) return -weekdaysBetween(b, a); while (x < b && g++ < 1500) { x = addDays(x, 1); if (isWeekday(x)) n++; } return n; }
+
+/* ================= Daten ================= */
+const DEFAULT_KALK = {
+  monteure: { titel: "Stunden für GIS Monteure", ziel: "J (ELE)", items: [["pro Teil", 0.5], ["Trennwand zusammenbauen (bis 2 m)", 1], ["Trennwand zusammenbauen (ab 2 m)", 2], ["Nischen Montage", 0.15], ["Ablauf SW / DW", 0.25], ["Ablauf Anschlussleitung", 0.15], ["Spezielles", 0], ["Spezielles", 0]] },
+  verrohrung: { titel: "Stunden für GIS Verrohrung", ziel: "L (Schweissen)", items: [["Steigzone + Anschlussl. CNS", 0.25], ["Steigzone CNS inkl. Stockwerkv.", 0.35], ["Kompakteinheit", 0.5], ["UP-Mischer", 0.35], ["PE-x (bei CNS Faktor 1.5)", 0.25], ["Spezielles", 0], ["Spezielles", 0]] },
+  zeichnen: { titel: "Stunden für GIS Zeichnen", ziel: "", items: [["Steigzone + Anschlussl. CNS", 0], ["Steigzone CNS inkl. Stockwerkv.", 0], ["Kompakteinheit", 0], ["UP-Mischer", 0], ["PE-x (bei CNS Faktor 1.5)", 0], ["Spezielles", 0], ["Spezielles", 0]] }
+};
+const DEFAULT_FARBEN = [
+  { hex: "C4D79B", standortId: "lachen", phase: "aktiv" }, { hex: "FFFF99", standortId: "lachen", phase: "gezeichnet" }, { hex: "66FFCC", standortId: "lachen", phase: "erledigt" },
+  { hex: "FF3300", standortId: "oberentfelden", phase: "aktiv" }, { hex: "FF0000", standortId: "oberentfelden", phase: "aktiv" }, { hex: "558ED5", standortId: "oberentfelden", phase: "erledigt" }
+];
+function defaults() {
+  return {
+    faktoren: { komplex: 0.7, durchschnitt: 0.5, einfach: 0.3 }, faktorVerr: 0.5, autoErledigt: true, gzaAT: 15, provAT: 25, prodAT: 5, gesendetAT: 5, horizon: 12, defaultStdTag: 8.2,
+    holidays: [{ name: "Weihnachtsferien", von: "2026-12-23", bis: "2027-01-03" }, { name: "Karfreitag / Ostermontag", von: "2027-03-26", bis: "2027-03-29" }, { name: "Auffahrt + Brücke", von: "2027-05-06", bis: "2027-05-07" }, { name: "Pfingstmontag", von: "2027-05-17", bis: "2027-05-17" }],
+    farben: JSON.parse(JSON.stringify(DEFAULT_FARBEN)), farbenV2: true, toleranz: 40, kalk: JSON.parse(JSON.stringify(DEFAULT_KALK))
+  };
+}
+const DEFAULT_STANDORTE = () => [{ id: "lachen", name: "Lachen", farbe: "#C4D79B", prodKap: 400 }, { id: "oberentfelden", name: "Oberentfelden", farbe: "#FF3300", prodKap: 300 }];
+let db;
+const ui = { view: "overview", gza: "alle", q: "", standort: "", zeichner: "", statusF: "aktiv", ampel: "", sort: "gza", evPeriod: "woche", evZ: "", evVon: "", evBis: "", kq: {}, planOff: 0, calMode: "monat", calDate: "", calTypes: { lief: true, prod: true, gza: true }, calDone: false, ausSort: "liefer" };
+
+function migrate() {
+  const def = defaults(); db.settings = { ...def, ...db.settings, faktoren: { ...def.faktoren, ...(db.settings?.faktoren || {}) } };
+  if (!db.settings.farbenV2) { const alt = db.settings.farben || []; db.settings.farben = JSON.parse(JSON.stringify(DEFAULT_FARBEN)); alt.forEach(f => { if (f.standortId && !db.settings.farben.some(x => x.hex === f.hex)) db.settings.farben.push({ ...f, phase: "aktiv" }); }); db.settings.farbenV2 = true; }
+  if (db.settings.kalk?.verrohrung) db.settings.kalk.verrohrung.ziel = "L (Schweissen)"; if (db.settings.kalk?.monteure) db.settings.kalk.monteure.ziel = "J (ELE)";
+  db.standorte = db.standorte?.length ? db.standorte : DEFAULT_STANDORTE(); db.standorte.forEach(s => { if (s.prodKap == null) s.prodKap = s.id === "oberentfelden" ? 300 : 400; });
+  db.zeichner = db.zeichner || []; db.auftraege = db.auftraege || []; db.importLog = db.importLog || [];
+  db.zeichner.forEach(z => { z.abwesend = (z.abwesend || []).map(x => ({ id: x.id || uid(), typ: x.typ || "ferien", von: x.von, bis: x.bis, anteil: x.anteil ?? 100, notiz: x.notiz || "" })); if (z.aktiv == null) z.aktiv = true; });
+  db.auftraege.forEach(a => { a.hL ??= 0; a.hM ??= 0; a.zStdMemo ??= null; a.gzaAn ??= ""; a.dispoInfo ??= ""; a.grad ??= ""; if (a.status === "zeichnung") a.status = "offen"; if (a.status === "freigegeben") a.status = "kor"; if (!RANK.hasOwnProperty(a.status)) a.status = "offen"; });
+}
+function demo() {
+  db = { v: 2, settings: defaults(), standorte: DEFAULT_STANDORTE(), zeichner: [], auftraege: [], importLog: [], demo: true };
+  const t = todayS(); const mon = monday(t);
+  db.zeichner = [["1235", "Zeichner Team A", "lachen", 300], ["2059", "Zeichner Lachen 2", "lachen", 100], ["361", "Zeichner Lachen 3", "lachen", 80], ["174", "Zeichner Oberentfelden 1", "oberentfelden", 100], ["2074", "Zeichner Oberentfelden 2", "oberentfelden", 60]]
+    .map((z, i) => ({ id: uid(), nr: z[0], name: z[1], raw: z[0] + " " + z[1], standortId: z[2], pensum: z[3], stdTag: 8.2, aktiv: true, abwesend: i === 1 ? [{ id: uid(), typ: "ferien", von: addDays(mon, 14), bis: addDays(mon, 18), anteil: 100, notiz: "" }] : [] }));
+  const objs = ["MFH Seestrasse", "Überbauung Linthpark", "Schulhaus Erweiterung", "Wohnpark Sonnenhof", "Alterszentrum Neubau", "MFH Bahnhofstrasse", "Gewerbehaus Mitte", "Hotel Umbau", "Reihenhäuser Rietli", "Wohnturm Ost", "Pflegeheim Etappe 2", "MFH Gartenweg", "Siedlung Hofmatt", "Bürogebäude Nord", "MFH Rosenau", "Sporthalle Garderoben"];
+  const st = ["aus", "pla", "offen", "pla", "offen", "aus", "gesendet", "kor", "offen", "pla", "offen", "aus", "offen", "pla", "offen", "gezeichnet"];
+  db.auftraege = objs.map((o, i) => { const z = db.zeichner[i % 5]; const a = blank(); Object.assign(a, { key: "demo" + i, nr: String(261170000 + i * 137), liefer: nextWorkday(addDays(mon, (4 + i) * 5)), memo: "AVIS\nGZA\nTermin " + (i % 4 === 2 ? "Prov." : "FIX"), memo2: (8 + i * 3) + " ELE", kunde: ["Muster Haustechnik AG", "Sanitär Beispiel GmbH", "Haustechnik Linth AG"][i % 3], projekt: o, ort: "Lachen", hJ: i === 4 ? 0 : 30 + i * 5, hK: i === 4 ? 0 : 8, hL: i % 3 ? 10 : 0, elemente: 8 + i * 3, zeichnerId: z.id, standortId: z.standortId, termin: i % 4 === 2 ? "prov" : "fix", gza: true, status: st[i], grad: ["E", "M", "S"][i % 3], komplex: GRAD[["E", "M", "S"][i % 3]] }); if (a.status === "gesendet") a.gesendet = addDays(t, -6); return a; });
+  return db;
+}
+function blank() { return { id: uid(), key: "", nr: "", liefer: "", memo: "", memo2: "", kunde: "", projekt: "", strasse: "", plz: "", ort: "", hJ: 0, hK: 0, hL: 0, hM: 0, hManuell: false, elemente: 0, komplex: "durchschnitt", grad: "", zeichnerId: "", zManuell: false, standortId: "lachen", termin: "", terminManuell: "", gza: false, gzaMemo: "", gzaManuell: "", gzaAn: "", status: "offen", gesendet: "", zStdOverride: null, zStdMemo: null, startOverride: "", istStd: null, notiz: "", dispoInfo: "", dispoStatus: "", farbe: "", phase: "" }; }
+
+/* ================= Rechte ================= */
+const VIEW_KEYS = [["overview", "Übersicht"], ["prio", "Prioliste"], ["plan", "Wochenplanung"], ["kalender", "Kalender"], ["prov", "Prov. Termine"], ["ausmass", "Ausmass (PLA erh.)"], ["verkauf", "Auslastung Verkauf"], ["kalk", "Kalkulation"], ["eval", "Auswertung"], ["team", "Zeichner & Abwesenheiten"], ["data", "Import & Einstellungen"]];
+const EDIT_KEYS = [["import", "Tourendispo einlesen"], ["auftraege", "Aufträge bearbeiten / zuteilen"], ["zeichner", "Zeichner & Abwesenheiten bearbeiten"], ["einstellungen", "Einstellungen & Kalkulation ändern"], ["export", "Excel / PDF exportieren"]];
+const allTrue = keys => Object.fromEntries(keys.map(k => [k[0], true]));
+const PRESETS = {
+  planung: { name: "Planung (alles)", views: allTrue(VIEW_KEYS), edit: allTrue(EDIT_KEYS), nurEigene: false },
+  ausmass: { name: "Ausmass-Koordination", views: { overview: true, prio: true, ausmass: true, kalender: true }, edit: { export: true }, nurEigene: false },
+  zeichner: { name: "Zeichner (nur Termine)", views: { kalender: true, plan: true }, edit: {}, nurEigene: true },
+  verkauf: { name: "Verkauf", views: { overview: true, verkauf: true, kalender: true }, edit: { export: true }, nurEigene: false },
+  lesen: { name: "Nur lesen", views: { ...allTrue(VIEW_KEYS), data: false }, edit: {}, nurEigene: false }
+};
+let me = { admin: true, local: true, email: "", rechte: { views: allTrue(VIEW_KEYS), edit: allTrue(EDIT_KEYS) } };
+const canView = v => me.admin || (v === "users" ? false : !!me.rechte?.views?.[v]);
+const can = k => me.admin || !!me.rechte?.edit?.[k];
+function need(k) { if (can(k)) return true; toast("Dafür hast du keine Berechtigung."); return false; }
+
+/* ================= Speicher (lokal oder Firebase) ================= */
+let saveOk = true, saveT = null;
+function save() { clearTimeout(saveT); saveT = setTimeout(persist, FB ? 400 : 0); }
+function persist() {
+  if (!FB) { try { localStorage.setItem(KEY, JSON.stringify(db, (k, v) => k === "_c" ? undefined : v)); saveOk = true; } catch (e) { saveOk = false; } return; }
+  fbPersist();
+}
+function loadLocal() {
+  try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); if (d && d.v === 2) { db = d; migrate(); return; } } } catch (e) { }
+  db = demo(); migrate();
+}
+/* ---- Firebase ---- */
+let FB = null, lastSaved = new Map(), fbReady = {}, rT = null;
+const strip = o => JSON.parse(JSON.stringify(o, (k, v) => k === "_c" ? undefined : v));
+function docsOf() {
+  const m = new Map();
+  m.set("app/main", JSON.stringify(strip({ settings: db.settings, standorte: db.standorte })));
+  db.zeichner.forEach(z => m.set("zeichner/" + z.id, JSON.stringify(strip(z))));
+  db.auftraege.forEach(a => m.set("auftraege/" + a.id, JSON.stringify(strip(a))));
+  (db.importLog || []).forEach(l => { l.id ||= uid(); m.set("logs/" + l.id, JSON.stringify(strip(l))); });
+  return m;
+}
+const writable = path => { const c = path.split("/")[0]; return c === "app" ? can("einstellungen") || can("import") : c === "zeichner" ? can("zeichner") || can("import") : c === "auftraege" ? can("auftraege") || can("import") : c === "logs" ? can("import") : false; };
+async function fbPersist() {
+  const { fs, F } = FB; const now = docsOf(); const ops = [];
+  now.forEach((json, path) => { if (lastSaved.get(path) !== json && writable(path)) ops.push(["set", path, json]); });
+  lastSaved.forEach((json, path) => { if (!now.has(path) && writable(path) && !(path.startsWith("auftraege/") && me.rechte?.nurEigene && !me.admin)) ops.push(["del", path]); });
+  if (!ops.length) return;
+  try {
+    for (let i = 0; i < ops.length; i += 400) {
+      const b = F.writeBatch(fs);
+      ops.slice(i, i + 400).forEach(([op, path, json]) => { const [c, id] = path.split("/"); const ref = F.doc(fs, c, id); if (op === "set") b.set(ref, JSON.parse(json)); else b.delete(ref); });
+      await b.commit();
+    }
+    ops.forEach(([op, path, json]) => op === "set" ? lastSaved.set(path, json) : lastSaved.delete(path)); saveOk = true;
+  } catch (e) { saveOk = false; console.error(e); toast("Speichern fehlgeschlagen: " + (e.code || e.message)); }
+}
+function scheduleRender() { clearTimeout(rT); rT = setTimeout(() => { if (fbReady.app && fbReady.zeichner && fbReady.auftraege) { migrate(); render(); } }, 120); }
+async function fbStart() {
+  const base = "https://www.gstatic.com/firebasejs/" + FB_VER + "/";
+  const [A, AU, F] = await Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]);
+  const app = A.initializeApp(FIREBASE_CONFIG); const auth = AU.getAuth(app); const fs = F.getFirestore(app);
+  FB = { app, auth, fs, AU, F, unsub: [] };
+  AU.onAuthStateChanged(auth, async user => {
+    FB.unsub.forEach(u => u()); FB.unsub = [];
+    if (!user) return gate("login");
+    if (!user.emailVerified) return gate("verify", user.email);
+    const email = (user.email || "").toLowerCase(); const ref = F.doc(fs, "users", user.uid);
+    let snap = await F.getDoc(ref);
+    if (!snap.exists()) { await F.setDoc(ref, email === ADMIN_EMAIL ? { email, status: "aktiv", erstellt: new Date().toISOString(), rechte: PRESETS.planung } : { email, status: "wartet", erstellt: new Date().toISOString() }); snap = await F.getDoc(ref); }
+    const u = snap.data();
+    me = { uid: user.uid, email, admin: email === ADMIN_EMAIL, local: false, status: u.status, rechte: u.rechte || { views: {}, edit: {} } };
+    if (!me.admin && u.status !== "aktiv") return gate(u.status === "gesperrt" ? "blocked" : "pending", email);
+    $("#gate").hidden = true; fbSubscribe();
+  });
+}
+function fbSubscribe() {
+  const { fs, F } = FB; fbReady = {}; db = { v: 2, settings: defaults(), standorte: DEFAULT_STANDORTE(), zeichner: [], auftraege: [], importLog: [] }; lastSaved = new Map();
+  FB.unsub.push(F.onSnapshot(F.doc(fs, "users", me.uid), s => { const u = s.data(); if (!u) return; if (!me.admin && u.status !== "aktiv") { location.reload(); return; } me.rechte = u.rechte || { views: {}, edit: {} }; scheduleRender(); }));
+  FB.unsub.push(F.onSnapshot(F.doc(fs, "app", "main"), s => {
+    if (s.exists()) { const d = s.data(); db.settings = d.settings; db.standorte = d.standorte; lastSaved.set("app/main", JSON.stringify(strip(d))); }
+    else if (me.admin) { migrate(); save(); }
+    fbReady.app = true; scheduleRender();
+  }));
+  const coll = (name, arrKey, q) => FB.unsub.push(F.onSnapshot(q || F.collection(fs, name), s => {
+    s.docChanges().forEach(ch => { const d = { ...ch.doc.data(), id: ch.doc.id }; const arr = db[arrKey]; const i = arr.findIndex(x => x.id === d.id);
+      if (ch.type === "removed") { if (i >= 0) arr.splice(i, 1); lastSaved.delete(name + "/" + d.id); }
+      else { if (i >= 0) arr[i] = d; else arr.push(d); lastSaved.set(name + "/" + d.id, JSON.stringify(strip(d))); } });
+    if (arrKey === "importLog") db.importLog.sort((a, b) => (b.at || "").localeCompare(a.at || ""));
+    fbReady[name] = true; scheduleRender();
+  }, e => { console.error(e); toast("Keine Leseberechtigung für " + name); fbReady[name] = true; scheduleRender(); }));
+  coll("zeichner", "zeichner");
+  coll("auftraege", "auftraege", !me.admin && me.rechte?.nurEigene ? F.query(F.collection(fs, "auftraege"), F.where("zeichnerId", "==", me.rechte.zeichnerId || "-")) : null);
+  coll("logs", "importLog");
+  if (me.admin) FB.unsub.push(F.onSnapshot(F.collection(fs, "users"), s => { users = s.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => (a.status === "wartet" ? -1 : 1) - (b.status === "wartet" ? -1 : 1) || a.email.localeCompare(b.email)); if (ui.view === "users" || ui.view === "overview") scheduleRender(); }));
+}
+let users = [];
+function gate(mode, email = "", msg = "", err = false) {
+  const G = $("#gate"); G.hidden = false;
+  const head = `<div class="brand"><span class="logo">PE</span><div>Planungszentrale<small>PE Fabrikations AG</small></div></div>`;
+  const m = msg ? `<div class="msg ${err ? "err" : ""}">${esc(msg)}</div>` : "";
+  if (mode === "login" || mode === "register" || mode === "reset") {
+    G.innerHTML = `<form class="gate" id="gateForm" data-mode="${mode}">${head}<h2>${mode === "register" ? "Konto erstellen" : mode === "reset" ? "Passwort zurücksetzen" : "Anmelden"}</h2>
+      <p class="muted" style="margin:0">${mode === "register" ? "Nur mit einer Adresse @" + DOMAIN + ". Ramon Felber gibt dein Konto frei." : "Mit deiner Adresse @" + DOMAIN}</p>
+      <label>E-Mail<input type="email" name="email" autocomplete="username" required value="${esc(email)}" placeholder="vorname.name@${DOMAIN}"></label>
+      ${mode !== "reset" ? `<label>Passwort<input type="password" name="pw" autocomplete="${mode === "register" ? "new-password" : "current-password"}" required minlength="8"></label>` : ""}
+      <button class="btn primary">${mode === "register" ? "Konto erstellen" : mode === "reset" ? "Link senden" : "Anmelden"}</button>${m}
+      <div class="msg" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">${mode !== "login" ? `<a href="#" data-gate="login">Zur Anmeldung</a>` : `<a href="#" data-gate="register">Konto erstellen</a><a href="#" data-gate="reset">Passwort vergessen</a>`}</div></form>`;
+  } else {
+    const txt = { verify: "Bitte bestätige zuerst deine E-Mail-Adresse über den Link, den wir dir geschickt haben. Danach hier neu anmelden.", pending: "Dein Konto ist erstellt und wartet auf die Freigabe durch Ramon Felber. Du bekommst Zugriff, sobald er dich freigibt.", blocked: "Dein Zugang ist gesperrt. Bitte melde dich bei Ramon Felber." }[mode];
+    G.innerHTML = `<div class="gate">${head}<h2>${mode === "verify" ? "E-Mail bestätigen" : mode === "pending" ? "Freigabe ausstehend" : "Gesperrt"}</h2><p class="muted">${esc(email)}</p><div class="msg">${txt}</div>${m}
+      ${mode === "verify" ? `<button class="btn" data-gate="resend">Bestätigungs-Mail erneut senden</button>` : ""}${mode === "pending" ? `<button class="btn" data-gate="reload">Erneut prüfen</button>` : ""}<button class="btn ghost" data-gate="logout">Abmelden</button></div>`;
+  }
+}
+async function gateSubmit(f) {
+  const { auth, AU } = FB; const mode = f.dataset.mode; const email = f.email.value.trim().toLowerCase(); const pw = f.pw?.value || "";
+  try {
+    if (mode === "register") { if (!email.endsWith("@" + DOMAIN)) return gate("register", email, "Nur Adressen @" + DOMAIN + " sind erlaubt.", true); const c = await AU.createUserWithEmailAndPassword(auth, email, pw); try { await FB.F.setDoc(FB.F.doc(FB.fs, "users", c.user.uid), { email, status: email === ADMIN_EMAIL ? "aktiv" : "wartet", erstellt: new Date().toISOString(), ...(email === ADMIN_EMAIL ? { rechte: PRESETS.planung } : {}) }); } catch (e) { console.warn(e); } await AU.sendEmailVerification(c.user); return gate("verify", email, "Bestätigungs-Mail wurde gesendet."); }
+    if (mode === "reset") { await AU.sendPasswordResetEmail(auth, email); return gate("login", email, "Link zum Zurücksetzen wurde gesendet."); }
+    if (!email.endsWith("@" + DOMAIN)) return gate("login", email, "Nur Adressen @" + DOMAIN + " sind erlaubt.", true);
+    await AU.signInWithEmailAndPassword(auth, email, pw);
+  } catch (e) { const t = { "auth/invalid-credential": "E-Mail oder Passwort falsch.", "auth/wrong-password": "E-Mail oder Passwort falsch.", "auth/user-not-found": "Kein Konto mit dieser Adresse.", "auth/email-already-in-use": "Für diese Adresse gibt es schon ein Konto.", "auth/weak-password": "Passwort zu kurz (mindestens 8 Zeichen).", "auth/too-many-requests": "Zu viele Versuche, bitte später nochmals." }[e.code] || e.message; gate(mode, email, t, true); }
+}
+
+/* ================= Berechnung ================= */
+const zById = id => db.zeichner.find(z => z.id === id);
+const sById = id => db.standorte.find(s => s.id === id);
+const hJK = a => (Number(a.hJ) || 0) + (Number(a.hK) || 0);
+const hLM = a => (Number(a.hL) || 0) + (Number(a.hM) || 0);
+const hTot = a => hJK(a) + hLM(a);
+const faktor = a => db.settings.faktoren[a.komplex || "durchschnitt"] ?? 0.5;
+const has = v => v != null && v !== "" && !isNaN(Number(v));
+function zQuelle(a) { if (has(a.zStdOverride)) return "von Hand"; if (has(a.zStdMemo)) return "aus Memo C"; return "Faktor"; }
+function zStd(a) { if (has(a.zStdOverride)) return Number(a.zStdOverride); if (has(a.zStdMemo)) return Number(a.zStdMemo); return r1(hJK(a) * faktor(a) + hLM(a) * db.settings.faktorVerr); }
+const zFormel = a => zQuelle(a) !== "Faktor" ? zQuelle(a) : `${r1(hJK(a))} × ${faktor(a)}${hLM(a) ? ` + ${r1(hLM(a))} × ${db.settings.faktorVerr}` : ""}`;
+const stundenFehlen = a => !(hTot(a) > 0) && !has(a.zStdOverride) && !has(a.zStdMemo);
+const termin = a => a.terminManuell || a.termin;
+/* Zeichner-Arbeit offen: bis GZA (offen/PLA/AUS) und nach Korrex bis zu den Produktionsplänen (KOR) */
+const isOpen = a => ["offen", "pla", "aus", "kor"].includes(a.status);
+const isAktiv = a => RANK[a.status] <= 4;
+const keineUnterlagen = a => /keine\s*unterlagen|warten\s*auf|fehlen/i.test(a.dispoInfo || "");
+function dailyCap(z) { return z ? (Number(z.stdTag) || db.settings.defaultStdTag) * (Number(z.pensum) || 0) / 100 : db.settings.defaultStdTag * 0.8; }
+const absOn = (z, s) => (z.abwesend || []).find(x => x.von && x.bis && s >= x.von && s <= x.bis);
+function zCapDay(z, s) { if (!z.aktiv || !isWorkday(s)) return 0; const ab = absOn(z, s); return dailyCap(z) * (ab ? 1 - (Number(ab.anteil) || 100) / 100 : 1); }
+function calc(a) {
+  if (a._c) return a._c;
+  const c = { zStd: zStd(a) };
+  if (a.gzaManuell) { c.gza = a.gzaManuell; c.quelle = "von Hand"; } else if (a.gzaMemo) { c.gza = a.gzaMemo; c.quelle = "aus Tourendispo"; } else if (a.liefer) { c.gza = frist(a.liefer, db.settings.gzaAT); c.quelle = "Lieferung − " + db.settings.gzaAT + " AT"; }
+  if (a.liefer) { c.provWarn = frist(a.liefer, db.settings.provAT); c.prodStart = frist(a.liefer, db.settings.prodAT); }
+  if (!c.gza) { c.ok = false; return (a._c = c); }
+  c.gza = prevWorkday(c.gza);
+  c.deadline = a.status === "kor" && c.prodStart ? c.prodStart : c.gza; c.dlLabel = a.status === "kor" ? "Pläne bis" : "GZA bis";
+  c.dauer = Math.max(1, Math.ceil(c.zStd / Math.max(0.5, dailyCap(zById(a.zeichnerId)))));
+  c.startSpaet = backWorkdays(c.deadline, c.dauer - 1);
+  c.start = a.startOverride && a.startOverride <= c.deadline ? a.startOverride : c.startSpaet;
+  c.tage = workdaysBetween(c.start, c.deadline);
+  c.restAT = weekdaysBetween(todayS(), c.deadline);
+  c.ok = true; return (a._c = c);
+}
+function check(a) {
+  const c = calc(a); const t = todayS(); const msgs = []; let lvl = "gruen";
+  const up = (l, m) => { msgs.push({ l, m }); if (l === "rot") lvl = "rot"; else if (l === "gelb" && lvl !== "rot") lvl = "gelb"; };
+  if (a.status === "erledigt") return { lvl: "grau", msgs: [{ l: "grau", m: "Erledigt" }], txt: "Erledigt" };
+  if (a.status === "gezeichnet") return { lvl: "gruen", msgs: [{ l: "gruen", m: "Gezeichnet" }], txt: "Gezeichnet" + (has(a.istStd) ? " · IST " + fmtH(a.istStd) : "") };
+  if (!c.ok) up("gelb", "Lieferdatum fehlt");
+  if (a.liefer && a.liefer < t) up("rot", "Lieferung war am " + fmtD(a.liefer));
+  if (a.dispoFehlt) up("gelb", "Nicht mehr in der Tourendispo – verschoben oder gelöscht?");
+  if (c.ok) {
+    if (a.status === "gesendet") {
+      if (c.prodStart && t > c.prodStart) up("rot", "Korrex fehlt – Produktionsstart war " + fmtD(c.prodStart));
+      else { const w = a.gesendet ? weekdaysBetween(a.gesendet, t) : 0; if (w >= db.settings.gesendetAT) up("gelb", "Kunde nachfassen (" + w + " AT seit GZA)"); else up("gruen", "GZA beim Kunden" + (a.gesendet ? " seit " + fmtD(a.gesendet) : "")); }
+    } else if (t > c.deadline) up("rot", (a.status === "kor" ? "Produktionspläne überfällig seit " : "GZA überfällig seit ") + fmtD(c.deadline));
+    else if (t > c.startSpaet && a.status !== "kor") up("rot", "Zeichnungsstart verpasst (" + fmtD(c.startSpaet) + ")");
+    if (a.status === "offen" && weekdaysBetween(t, c.startSpaet) <= 5) up("gelb", "Unterlagen (PLA) noch nicht erhalten");
+    if (a.status === "pla" && weekdaysBetween(t, c.startSpaet) <= 5) up("gelb", "Ausmass noch ausstehend");
+  }
+  if (isOpen(a) && stundenFehlen(a)) up("gelb", "Stunden erfassen!");
+  if (isOpen(a) && keineUnterlagen(a)) up("gelb", a.dispoInfo.trim());
+  if (termin(a) === "prov" && c.provWarn && t >= c.provWarn) up("gelb", "Achtung Termin prov. noch fixieren");
+  if (isOpen(a) && !a.zeichnerId) up("gelb", "Kein Zeichner (PL leer)");
+  const z = zById(a.zeichnerId);
+  if (z && isOpen(a) && c.ok) { const ab = c.tage.map(d => absOn(z, d)).find(Boolean); if (ab) up("gelb", z.name + ": " + absT(ab.typ)[1] + " im Zeichnungsfenster"); else if (overload(z, c.tage) > 1.05) up("gelb", z.name + " im Zeitfenster überlastet"); }
+  if (!msgs.length) msgs.push({ l: "gruen", m: "Im Plan · Start spätestens " + fmtD(c.startSpaet) });
+  return { lvl, msgs, txt: msgs.filter(m => m.l === lvl).map(m => m.m).join(" · ") || msgs[0].m };
+}
+function drawDaily(a) { const c = calc(a); if (!c.ok || !c.tage.length || a.status === "gesendet") return {}; const o = {}; const h = c.zStd / c.tage.length, e = (Number(a.elemente) || 0) / c.tage.length; c.tage.forEach(d => o[d] = [h, e]); return o; }
+let lc = null;
+function loadMap(openOnly) {
+  const k = openOnly ? "o" : "a"; if (lc && lc[k]) return lc[k]; lc ||= {};
+  const m = {}; db.auftraege.forEach(a => { if (!a.zeichnerId || (openOnly && !isOpen(a))) return; const dd = drawDaily(a); for (const d in dd) { const x = ((m[a.zeichnerId] ||= {})[d] ||= [0, 0]); x[0] += dd[d][0]; x[1] += dd[d][1]; } });
+  return (lc[k] = m);
+}
+function weekLoad(z, mon) { const M = loadMap(true)[z.id] || {}; let l = 0, c = 0; workdaysBetween(mon, addDays(mon, 4)).forEach(d => { l += (M[d] || [0])[0]; c += zCapDay(z, d); }); return { l, c, p: c ? l / c : (l ? 9 : null) }; }
+function overload(z, days) { const m = loadMap(true)[z.id] || {}; let l = 0, c = 0; days.forEach(d => { l += (m[d] || [0])[0]; c += zCapDay(z, d); }); return c ? l / c : (l ? 9 : 0); }
+function refresh() {
+  const t = todayS(); let ch = false;
+  if (db.settings.autoErledigt) db.auftraege.forEach(a => { if (a.key && a.liefer && a.liefer < t && a.status !== "erledigt") { a.status = "erledigt"; ch = true; } });
+  if (ch && (can("auftraege") || can("import"))) save();
+  db.auftraege.forEach(a => delete a._c); lc = null;
+}
+const passGza = a => ui.gza === "alle" || (ui.gza === "nur" ? a.gza : !a.gza);
+const visible = () => db.auftraege.filter(a => passGza(a) && (me.admin || !me.rechte?.nurEigene || a.zeichnerId === me.rechte.zeichnerId));
+function weeks(n, off = 0) { const m0 = addDays(monday(todayS()), off * 7); return Array.from({ length: n }, (_, i) => { const m = addDays(m0, i * 7); return { mon: m, fri: addDays(m, 4), kw: isoWeek(m) }; }); }
+const lvlClass = p => p == null ? "l0" : p < 0.5 ? "l1" : p < 0.9 ? "l2" : p <= 1 ? "l3" : "l4";
+const lvlColor = p => p == null ? "var(--line-strong)" : p < 0.9 ? "var(--ok)" : p <= 1 ? "var(--warn)" : "var(--bad)";
+const objName = a => a.projekt || a.memo2 || a.nr || "Auftrag";
+const teil = a => String(a.memo2 || "").split(/\n/).map(x => x.trim()).filter(x => x && !/^(tot\.?|total)?\s*\d+[\s+\d]*\s*x?\s*ele(mente)?\.?\s*(tot\.?)?$/i.test(x) && !/^\d+(?:[.,]\d+)?\s*(h|std\.?|stunden)$/i.test(x)).join(" · ").replace(/\s{2,}/g, " ").slice(0, 60);
+const zName = id => zById(id)?.name || "";
+const pens = z => Number(z.pensum) > 100 ? z.pensum + " % (" + r1(z.pensum / 100) + " Pers.)" : z.pensum + " %";
+const statusChip = a => `<span class="chip st-${a.status}" title="${esc(statusName(a.status))} · aus der Tourendispo">${STATUS_KURZ[a.status] || a.status}${a.grad ? " · " + a.grad : ""}</span>`;
+
+/* ================= Navigation ================= */
+const VIEWS = [["overview", "◫", "Übersicht", rOverview], ["prio", "⚑", "Prioliste", rPrio], ["plan", "▦", "Wochenplanung", rPlan], ["kalender", "▤", "Kalender", rCal], ["prov", "⏳", "Prov. Termine", rProv], ["ausmass", "📐", "Ausmass (PLA erh.)", rAusmass], ["verkauf", "📈", "Auslastung Verkauf", rVerkauf], ["kalk", "Σ", "Kalkulation", rKalk], ["eval", "▥", "Auswertung", rEval], ["team", "♧", "Zeichner & Abwesenheiten", rTeam], ["data", "⇅", "Import & Einstellungen", rData], ["users", "🔑", "Benutzer & Rechte", rUsers]];
+const BNAV_PREF = ["overview", "prio", "kalender", "plan", "prov", "ausmass", "verkauf"];
+function counts() {
+  const L = visible().map(a => ({ a, k: check(a), c: calc(a) })); const t = todayS(); const fri = addDays(monday(t), 4);
+  return { L, ueber: L.filter(x => x.k.msgs.some(m => m.l === "rot")).length, woche: L.filter(x => isOpen(x.a) && x.c.ok && x.c.deadline >= t && x.c.deadline <= fri).length, stunden: L.filter(x => isOpen(x.a) && stundenFehlen(x.a)).length, prov: L.filter(x => termin(x.a) === "prov" && isAktiv(x.a) && x.c.provWarn && t >= x.c.provWarn).length, ohneZ: L.filter(x => isOpen(x.a) && !x.a.zeichnerId).length, pla: L.filter(x => x.a.status === "pla").length };
+}
+function render() {
+  if (!canView(ui.view)) ui.view = VIEWS.find(v => canView(v[0]))?.[0] || "overview";
+  refresh(); const C = counts(); const V = VIEWS.filter(v => canView(v[0]));
+  const badge = v => v === "prio" && C.ueber ? `<span class="badge">${C.ueber}</span>` : v === "prov" && C.prov ? `<span class="badge w">${C.prov}</span>` : v === "ausmass" && C.pla ? `<span class="badge w">${C.pla}</span>` : v === "users" && users.some(u => u.status === "wartet") ? `<span class="badge">${users.filter(u => u.status === "wartet").length}</span>` : "";
+  $("#nav").innerHTML = V.map(v => `<button data-view="${v[0]}" ${ui.view === v[0] ? 'aria-current="page"' : ""}><span class="i">${v[1]}</span>${v[2]}${badge(v[0])}</button>`).join("");
+  const bn = BNAV_PREF.filter(k => canView(k)).slice(0, V.length > 5 ? 4 : 5); const rest = V.filter(v => !bn.includes(v[0]));
+  const short = { overview: "Übersicht", prio: "Prioliste", plan: "Planung", kalender: "Kalender", prov: "Prov.", ausmass: "Ausmass", verkauf: "Verkauf" };
+  $("#bnav").innerHTML = bn.map(k => `<button data-view="${k}" ${ui.view === k ? 'aria-current="page"' : ""}><span class="i">${VIEWS.find(x => x[0] === k)[1]}</span>${short[k]}${badge(k)}</button>`).join("") + (rest.length ? `<button data-act="more" ${bn.includes(ui.view) ? "" : 'aria-current="page"'}><span class="i">☰</span>Mehr</button>` : "");
+  $("#moreList").innerHTML = rest.map(v => `<button data-view="${v[0]}"><span>${v[1]}</span>${v[2]}</button>`).join("") + (!me.local ? `<button data-act="logout"><span>⎋</span>Abmelden</button>` : "");
+  document.querySelectorAll("#gzaSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.gza === ui.gza));
+  $("#gzaSeg").style.display = ["kalk", "team", "data", "users", "verkauf"].includes(ui.view) ? "none" : "";
+  $("#new").style.display = can("auftraege") ? "" : "none";
+  const v = VIEWS.find(x => x[0] === ui.view); $("#title").textContent = v[2];
+  $("#banner").innerHTML = db.demo ? "Du siehst <b>Demo-Daten</b>. Unter <b>Import & Einstellungen</b> die Tourendispo einlesen; Demo-Aufträge und Demo-Zeichner werden dabei ersetzt." : !saveOk ? "Speichern hat nicht geklappt. Bitte Verbindung prüfen." : (me.local && !FIREBASE_CONFIG && ui.view === "users") ? "" : "";
+  $("#page").innerHTML = v[3](C);
+  const t = todayS(); $("#foot").innerHTML = "Heute <b>" + fmtDL(t) + "</b> · KW " + isoWeek(t) + (me.local ? `<div class="userbox" style="margin-top:6px">Lokaler Modus (ohne Anmeldung)</div>` : `<div class="userbox" style="margin-top:6px">${esc(me.email)}${me.admin ? " · Admin" : ""}</div><button class="btn small" data-act="logout" style="margin-top:6px">Abmelden</button>`);
+  if (ui.view === "plan") bindDnD();
+}
+
+/* ================= Übersicht ================= */
+function rOverview(C) {
+  const prio = C.L.filter(x => isOpen(x.a) && x.c.ok).sort((x, y) => x.c.deadline.localeCompare(y.c.deadline)).slice(0, 6);
+  const wart = me.admin ? users.filter(u => u.status === "wartet") : [];
+  return `${wart.length ? `<div class="banner" style="display:block">🔑 ${wart.length} neue Anmeldung(en) warten auf Freigabe: ${wart.map(u => esc(u.email)).join(", ")} · <a href="#" data-view="users">Jetzt freigeben</a></div>` : ""}
+  <div class="counts">
+    <button class="count rot" data-goto="prio|rot"><b>${C.ueber}</b><span>Überfällig</span></button>
+    <button class="count blau" data-goto="prio|woche"><b>${C.woche}</b><span>Fällig diese Woche</span></button>
+    <button class="count gelb" data-goto="prio|stunden"><b>${C.stunden}</b><span>Stunden erfassen!</span></button>
+    <button class="count gelb" data-goto="prov|"><b>${C.prov}</b><span>Prov. Termin fixieren</span></button>
+    <button class="count" data-goto="ausmass|"><b>${C.pla}</b><span>PLA erh. – Ausmass</span></button>
+    <button class="count" data-goto="prio|ohne"><b>${C.ohneZ}</b><span>Ohne Zeichner</span></button></div>
+  <section class="panel"><div class="panel-head"><h2>Auslastung der Zeichner</h2><p>Offene Zeichenstunden je Woche gegenüber Kapazität (Pensum, Ferien, Krankheit, Frei)</p></div>${heatmap()}</section>
+  ${db.importLog?.length ? `<section class="panel"><div class="panel-head"><h2>Änderungen aus dem letzten Import</h2><span class="spacer"></span>${can("import") ? `<button class="btn small" data-view="data">Neuen Import</button>` : ""}</div>${logHtml(db.importLog[0], 10)}</section>` : ""}
+  <section class="panel"><div class="panel-head"><h2>Nächste Termine</h2><span class="spacer"></span><button class="btn small" data-view="prio">Ganze Prioliste</button></div>
+  ${prio.length ? `<div class="cards">${prio.map(cardHtml).join("")}</div>` : `<div class="empty">Keine offenen Termine.</div>`}</section>`;
+}
+function heatmap() {
+  const W = weeks(isMobile() ? 5 : db.settings.horizon); const nowMon = monday(todayS());
+  const cell = r => { if (!r.c) return `<td class="${r.l ? "l4" : "l0"}" title="${r.l ? fmtH(r.l) + " ohne Kapazität" : "keine Kapazität"}">${r.l ? "!" : "–"}</td>`; return `<td class="${lvlClass(r.l ? r.p : null)}" title="${fmtH(r.l)} von ${fmtH(r.c)}">${r.l ? Math.round(r.p * 100) + "%" : "–"}</td>`; };
+  let rows = "";
+  db.standorte.forEach(s => {
+    const zs = db.zeichner.filter(z => z.standortId === s.id && z.aktiv); if (!zs.length) return;
+    rows += `<tr class="grp"><th colspan="${W.length + 1}"><span class="sw" style="background:${esc(s.farbe)}"></span>${esc(s.name)}</th></tr>`;
+    const tot = W.map(() => ({ l: 0, c: 0 }));
+    zs.forEach(z => { rows += `<tr><th class="row" data-evz="${z.id}">${esc(z.name)}<small>${pens(z)}</small></th>${W.map((w, i) => { const r = weekLoad(z, w.mon); tot[i].l += r.l; tot[i].c += r.c; return cell(r); }).join("")}</tr>`; });
+    if (zs.length > 1) rows += `<tr><th class="row">Total ${esc(s.name)}</th>${tot.map(x => cell({ ...x, p: x.c ? x.l / x.c : null })).join("")}</tr>`;
+  });
+  const ohne = visible().filter(a => isOpen(a) && !a.zeichnerId).reduce((s, a) => s + calc(a).zStd, 0);
+  return `<div class="scroll-x"><table class="heat"><tr><th></th>${W.map(w => `<th class="${w.mon === nowMon ? "now" : ""}">KW${w.kw}<br><span style="font-weight:400">${fmtD(w.mon)}</span></th>`).join("")}</tr>${rows}</table></div>
+  <div class="legend"><span><i class="l1"></i>unter 50 %</span><span><i class="l2"></i>50–90 %</span><span><i class="l3"></i>90–100 %</span><span><i class="l4"></i>über 100 %</span>${ohne ? `<span>Nicht zugeteilt: <b>${fmtH(ohne)}</b></span>` : ""}</div>`;
+}
+
+/* ================= Prioliste ================= */
+function zSelect(a, attr = "data-assign") { return `<select ${attr}="${a.id}" ${can("auftraege") ? "" : "disabled"}><option value="">– kein Zeichner –</option>${db.standorte.map(s => `<optgroup label="${esc(s.name)}">${db.zeichner.filter(z => z.standortId === s.id).map(z => `<option value="${z.id}" ${z.id === a.zeichnerId ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</optgroup>`).join("")}</select>`; }
+function chips(a) {
+  let h = "";
+  if (a.gesendet) h += `<span class="chip sent">✉ GZA gesendet ${fmtD(a.gesendet)}${a.gesendet.slice(2, 4)}</span>`;
+  if (a.gzaAn) h += `<span class="chip">GZA an ${esc(a.gzaAn)}</span>`;
+  if (termin(a) === "prov") h += `<span class="chip prov">Termin prov.</span>`; else if (termin(a) === "fix") h += `<span class="chip">Termin fix</span>`;
+  if (a.elemente) h += `<span class="chip">${a.elemente} ELE</span>`;
+  if (a.grad) h += `<span class="chip grad" title="Schwierigkeitsgrad">${a.grad} · ${kName(a.komplex).split(" ")[0]}</span>`;
+  if (a.dispoInfo && !/gesendet|ges\./i.test(a.dispoInfo)) h += `<span class="chip ${keineUnterlagen(a) ? "bad" : ""}">${esc(a.dispoInfo.trim().slice(0, 40))}</span>`;
+  return h;
+}
+function cardHtml({ a, c, k }) {
+  k = k || check(a); c = c || calc(a); const s = sById(a.standortId);
+  const rest = !c.ok ? "" : !isOpen(a) ? statusName(a.status).split(" –")[0] : c.restAT < 0 ? `${-c.restAT} AT überfällig` : c.restAT === 0 ? "heute fällig" : `noch ${c.restAT} AT`;
+  return `<div class="ocard ${k.lvl}" data-open="${a.id}">
+    <div><div class="gzadate" style="color:var(--${k.lvl === "rot" ? "bad" : k.lvl === "gelb" ? "warn" : "ink"})"><small>${c.dlLabel || "GZA bis"}</small>${c.ok ? fmtD(c.deadline) : "–"}</div><div class="reason" style="margin-top:3px">${rest}</div></div>
+    <div class="main" style="min-width:0"><div class="ttl">${s ? `<span class="sw" style="background:${esc(s.farbe)}" title="${esc(s.name)}"></span>` : ""}${esc(objName(a))}</div>
+      <div class="sub">${teil(a) ? `<b style="color:var(--ink-2)">${esc(teil(a))}</b> · ` : ""}${esc(a.nr)} · ${esc(a.kunde)}${a.ort ? " · " + esc(a.ort) : ""}</div>
+      <div class="dates"><span>Lieferung <b>${fmtDW(a.liefer)}</b></span><span>Prod.-Start spät. <b>${fmtDW(c.prodStart)}</b></span><span>GZA bis <b>${fmtD(c.gza)}</b></span></div>
+      <div>${chips(a)}</div><div class="msg ${k.lvl}">${esc(k.txt)}</div></div>
+    <div class="hours">${stundenFehlen(a) ? '<span class="chip bad">Stunden erfassen!</span>' : `<span class="lab">Zeichner</span><b>${fmtH(c.zStd)}</b><div class="reason">${esc(zFormel(a))}</div><div class="reason">Total JKLM ${fmtH(hTot(a))}${has(a.istStd) ? " · IST " + fmtH(a.istStd) : ""}</div>`}</div>
+    <div class="stack zst" data-stop><div><span class="lab">Zeichner</span>${zSelect(a)}</div><div><span class="lab">Planstand (O)</span>${statusChip(a)}</div></div></div>`;
+}
+const SORTS = [["gza", "GZA-Termin"], ["liefer", "Liefertermin"], ["prod", "Spätester Prod.-Start"], ["status", "Planstand (Spalte O)"], ["zeichner", "Zeichner"], ["objekt", "Objekt"]];
+function sortKey(x, s) { const a = x.a, c = x.c; return s === "liefer" ? a.liefer || "9" : s === "prod" ? c.prodStart || "9" : s === "status" ? RANK[a.status] + (c.deadline || "9") : s === "zeichner" ? (zName(a.zeichnerId) || "~") + (c.deadline || "") : s === "objekt" ? objName(a).toLowerCase() : c.deadline || c.gza || "9"; }
+function prioFiltered(C) {
+  let L = C.L.slice();
+  if (ui.statusF === "aktiv") L = L.filter(x => isAktiv(x.a)); else if (ui.statusF === "offen") L = L.filter(x => isOpen(x.a)); else if (ui.statusF) L = L.filter(x => x.a.status === ui.statusF);
+  if (ui.standort) L = L.filter(x => x.a.standortId === ui.standort);
+  if (ui.zeichner) L = L.filter(x => ui.zeichner === "-" ? !x.a.zeichnerId : x.a.zeichnerId === ui.zeichner);
+  const t = todayS(), fri = addDays(monday(t), 4);
+  if (ui.ampel === "rot") L = L.filter(x => x.k.msgs.some(m => m.l === "rot"));
+  if (ui.ampel === "woche") L = L.filter(x => x.c.ok && x.c.deadline >= t && x.c.deadline <= fri);
+  if (ui.ampel === "stunden") L = L.filter(x => stundenFehlen(x.a));
+  if (ui.ampel === "ohne") L = L.filter(x => !x.a.zeichnerId);
+  if (ui.ampel === "unterlagen") L = L.filter(x => keineUnterlagen(x.a));
+  if (ui.q) { const q = ui.q.toLowerCase(); L = L.filter(x => [x.a.nr, x.a.projekt, x.a.kunde, x.a.ort, x.a.strasse, x.a.memo, x.a.memo2, x.a.dispoInfo].join(" ").toLowerCase().includes(q)); }
+  L.sort((x, y) => String(sortKey(x, ui.sort)).localeCompare(String(sortKey(y, ui.sort))));
+  return L;
+}
+function rPrio(C) {
+  const L = prioFiltered(C);
+  const sumZ = L.reduce((s, x) => s + (isOpen(x.a) ? x.c.zStd : 0), 0), sumT = L.reduce((s, x) => s + (isAktiv(x.a) ? hTot(x.a) : 0), 0), sumE = L.reduce((s, x) => s + (isAktiv(x.a) ? +x.a.elemente || 0 : 0), 0);
+  const nErl = C.L.filter(x => x.a.status === "erledigt").length;
+  return `<div class="filters">
+    <input type="search" id="q" placeholder="Suchen: Nr., Objekt, Kunde, Ort" value="${esc(ui.q)}" style="flex:1 1 220px">
+    <select id="fSort" title="Sortieren">${SORTS.map(s => `<option value="${s[0]}" ${ui.sort === s[0] ? "selected" : ""}>Sortieren: ${s[1]}</option>`).join("")}</select>
+    <select id="fStatus"><option value="aktiv" ${ui.statusF === "aktiv" ? "selected" : ""}>Alle aktiven</option><option value="offen" ${ui.statusF === "offen" ? "selected" : ""}>Zeichner-Arbeit offen</option>${STATUS.map(s => `<option value="${s[0]}" ${ui.statusF === s[0] ? "selected" : ""}>${s[1]}</option>`).join("")}<option value="" ${ui.statusF === "" ? "selected" : ""}>Alle inkl. erledigt</option></select>
+    <select id="fStandort"><option value="">Alle Standorte</option>${db.standorte.map(s => `<option value="${s.id}" ${ui.standort === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
+    <select id="fZeichner"><option value="">Alle Zeichner</option><option value="-" ${ui.zeichner === "-" ? "selected" : ""}>Ohne Zeichner</option>${db.zeichner.map(z => `<option value="${z.id}" ${ui.zeichner === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</select>
+    <select id="fAmpel"><option value="">Alle Meldungen</option><option value="rot" ${ui.ampel === "rot" ? "selected" : ""}>Überfällig</option><option value="woche" ${ui.ampel === "woche" ? "selected" : ""}>Fällig diese Woche</option><option value="stunden" ${ui.ampel === "stunden" ? "selected" : ""}>Stunden erfassen!</option><option value="unterlagen" ${ui.ampel === "unterlagen" ? "selected" : ""}>Keine Unterlagen</option><option value="ohne" ${ui.ampel === "ohne" ? "selected" : ""}>Ohne Zeichner</option></select>
+    ${can("export") ? `<button class="btn" data-act="pdfPrio">PDF</button>` : ""}</div>
+  <p class="hint" style="margin:0 0 12px">${L.length} Aufträge · ${sumE} ELE · ${fmtH(sumZ)} Zeichenaufwand offen · ${fmtH(sumT)} Total JKLM · sortiert nach ${SORTS.find(s => s[0] === ui.sort)[1]}</p>
+  ${L.length ? `<div class="cards">${L.map(cardHtml).join("")}</div>` : `<div class="panel empty">Keine Aufträge für diese Filter.${C.L.length ? `<br>Im Tool sind ${C.L.length} Aufträge${nErl ? `, davon ${nErl} erledigt` : ""}. <button class="btn small" data-act="showAll">Alle anzeigen</button>` : ""}</div>`}`;
+}
+
+/* ================= Ausmass (für Christian) ================= */
+function ausList() { const L = visible().filter(a => a.status === "pla").map(a => ({ a, c: calc(a), k: check(a) })); const s = ui.ausSort; L.sort((x, y) => String(sortKey(x, s)).localeCompare(String(sortKey(y, s)))); return L; }
+function rAusmass() {
+  const L = ausList();
+  return `<div class="filters"><select id="fAusSort">${SORTS.filter(s => s[0] !== "status").map(s => `<option value="${s[0]}" ${ui.ausSort === s[0] ? "selected" : ""}>Sortieren: ${s[1]}</option>`).join("")}</select>${can("export") ? `<button class="btn primary" data-act="pdfAus">Als PDF exportieren</button>` : ""}</div>
+  <p class="hint" style="margin:0 0 12px">«PLA erh.» in Spalte O = Unterlagen vollständig erhalten → Ausmessen koordinieren. ${L.length} Aufträge.</p>
+  ${L.length ? `<div class="cards">${L.map(cardHtml).join("")}</div>` : `<div class="panel empty">Zurzeit keine Aufträge mit «PLA erh.».</div>`}`;
+}
+
+/* ================= Wochenplanung ================= */
+function rPlan() {
+  const t = todayS(); const nowMon = monday(t); const mob = isMobile(); const W = weeks(mob ? 1 : 6, ui.planOff);
+  const L = visible().filter(a => isAktiv(a) && calc(a).ok);
+  const od = ui.planOff === 0 ? L.filter(a => isOpen(a) && calc(a).deadline < nowMon) : [];
+  const nav = `<div class="planbar"><button class="btn" data-pl="-1" aria-label="Vorherige Woche">‹</button><button class="btn" data-pl="0">Heute</button><button class="btn" data-pl="1" aria-label="Nächste Woche">›</button>
+    <b style="margin-left:6px">KW ${W[0].kw}${W.length > 1 ? "–" + W[W.length - 1].kw : ""}</b><span class="muted">${fmtD(W[0].mon)} – ${fmtD(W[W.length - 1].fri)}</span>
+    <span class="spacer"></span><span class="hint d-only" style="margin:0">${can("auftraege") ? "Karte auf anderen Zeichner ziehen = neu zuteilen · " : ""}Karte anklicken = Details</span></div>`;
+  const task = a => { const c = calc(a), k = check(a); return `<div class="task ${k.lvl}" ${can("auftraege") ? `draggable="true" data-drag="${a.id}"` : ""} data-open="${a.id}" title="${esc(k.txt)}"><div class="t">${esc(objName(a))}</div>${teil(a) ? `<div class="m" style="color:var(--ink-2);font-weight:600">${esc(teil(a))}</div>` : ""}<div class="m">${c.dlLabel} ${fmtDW(c.deadline)} · ${stundenFehlen(a) ? '<b style="color:var(--warn)">Std. fehlen</b>' : fmtH(c.zStd)} · ${STATUS_KURZ[a.status]}</div><div class="m">Lief. ${fmtD(a.liefer)} · Prod. ab ${fmtD(c.prodStart)}${termin(a) === "prov" ? " · prov." : ""}</div></div>`; };
+  const inWeek = (arr, w) => arr.filter(a => { const g = calc(a).deadline; return g >= w.mon && g <= addDays(w.mon, 6); }).sort((x, y) => calc(x).deadline.localeCompare(calc(y).deadline));
+  const absHtml = (z, w) => (z.abwesend || []).filter(x => x.bis >= w.mon && x.von <= w.fri).map(x => `<span class="abs" style="background:${absT(x.typ)[2]}" ${can("zeichner") ? `data-abs="${z.id}|${x.id}"` : ""}>${absT(x.typ)[1]}${Number(x.anteil) < 100 ? " " + x.anteil + "%" : ""} · ${fmtD(x.von < w.mon ? w.mon : x.von)}–${fmtD(x.bis > w.fri ? w.fri : x.bis)}</span>`).join("");
+  const loadHtml = (z, w) => { const r = weekLoad(z, w.mon); return `<div class="load" title="${fmtH(r.l)} von ${fmtH(r.c)}"><span>${r.c ? Math.round((r.l / r.c) * 100) + "%" : r.l ? "!" : "–"}</span><div class="pbar"><i style="width:${Math.min(100, Math.round((r.p || 0) * 100))}%;background:${lvlColor(r.p)}"></i></div><span>${r1(r.l)}/${r1(r.c)} h</span></div>`; };
+  const rowsFor = []; const un = L.filter(a => !a.zeichnerId);
+  if (un.length) rowsFor.push({ z: null, items: un });
+  db.standorte.forEach(s => { const zs = db.zeichner.filter(z => z.standortId === s.id && z.aktiv && (me.admin || !me.rechte?.nurEigene || z.id === me.rechte.zeichnerId)); if (zs.length) rowsFor.push({ grp: s }); zs.forEach(z => rowsFor.push({ z, items: L.filter(a => a.zeichnerId === z.id) })); });
+  const addAbs = z => can("zeichner") ? `<button class="btn small addabs" data-addabs="${z.id}">＋ Abwesenheit</button>` : "";
+  if (mob) {
+    const w = W[0];
+    return nav + `<div class="mweek">${rowsFor.filter(r => !r.grp).map(r => { const it = inWeek(r.items, w); const o = od.filter(a => (a.zeichnerId || "") === (r.z?.id || "")); if (!r.z && !it.length && !o.length) return "";
+      return `<div class="mz"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div style="font-weight:700">${r.z ? esc(r.z.name) : "Ohne Zeichner"}</div>${r.z ? `<div class="reason">${pens(r.z)}</div>` : ""}</div>${r.z ? addAbs(r.z) : ""}</div>
+      ${r.z ? `<div style="margin-top:8px">${loadHtml(r.z, w)}${absHtml(r.z, w)}</div>` : ""}${o.length ? `<div class="lab" style="color:var(--bad);margin-top:6px">Überfällig</div>${o.map(task).join("")}` : ""}${it.map(task).join("") || (o.length ? "" : `<div class="reason">Keine Termine in dieser Woche</div>`)}</div>`; }).join("")}</div>`;
+  }
+  const head = `<thead><tr><th class="zcol">Zeichner</th>${od.length ? `<th class="od">Überfällig<b>${od.length} Aufträge</b></th>` : ""}${W.map(w => `<th class="${w.mon === nowMon ? "now" : ""}"><b>KW ${w.kw}</b>${fmtD(w.mon)} – ${fmtD(w.fri)}${workdaysBetween(w.mon, w.fri).length < 5 ? ` · ${5 - workdaysBetween(w.mon, w.fri).length} Feiertag(e)` : ""}</th>`).join("")}</tr></thead>`;
+  const body = rowsFor.map(r => {
+    if (r.grp) return `<tr class="grp"><td colspan="${W.length + 1 + (od.length ? 1 : 0)}"><span class="sw" style="background:${esc(r.grp.farbe)}"></span>${esc(r.grp.name)}</td></tr>`;
+    const zid = r.z?.id || "";
+    return `<tr><td class="zcol">${r.z ? `<div class="zname">${esc(r.z.name)}</div><div class="zmeta">${pens(r.z)} · ${r1(dailyCap(r.z))} h/Tag</div>${addAbs(r.z)}` : `<div class="zname" style="color:var(--warn)">Ohne Zeichner</div><div class="zmeta">Karte auf einen Zeichner ziehen</div>`}</td>
+      ${od.length ? `<td class="cell" data-dropz="${zid}">${od.filter(a => (a.zeichnerId || "") === zid).map(task).join("")}</td>` : ""}
+      ${W.map(w => `<td class="cell ${workdaysBetween(w.mon, w.fri).length === 0 ? "hol" : ""}" data-dropz="${zid}">${r.z ? loadHtml(r.z, w) + absHtml(r.z, w) : ""}${inWeek(r.items, w).map(task).join("")}</td>`).join("")}</tr>`;
+  }).join("");
+  return nav + `<div class="board"><table>${head}<tbody>${body}</tbody></table></div>
+  <div class="legend">${ABS.map(x => `<span><i style="background:${x[2]}"></i>${x[1]}</span>`).join("")}<span>Karten stehen in der Woche ihres Termins (GZA bis, nach Korrex: Pläne bis Produktionsstart).</span></div>`;
+}
+function bindDnD() {
+  document.querySelectorAll("[data-drag]").forEach(el => { el.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", el.dataset.drag); e.dataTransfer.effectAllowed = "move"; el.classList.add("dragging"); }); el.addEventListener("dragend", () => el.classList.remove("dragging")); });
+  document.querySelectorAll("[data-dropz]").forEach(td => {
+    td.addEventListener("dragover", e => { e.preventDefault(); td.classList.add("drop"); });
+    td.addEventListener("dragleave", () => td.classList.remove("drop"));
+    td.addEventListener("drop", e => { e.preventDefault(); td.classList.remove("drop"); if (!can("auftraege")) return; const id = e.dataTransfer.getData("text/plain"); const a = db.auftraege.find(x => x.id === id); if (!a) return; const z = td.dataset.dropz; if ((a.zeichnerId || "") === z) return; a.zeichnerId = z; a.zManuell = true; save(); render(); toast(objName(a) + " → " + (zName(z) || "ohne Zeichner")); });
+  });
+}
+
+/* ================= Kalender ================= */
+function calEvents(from, to) {
+  const ev = {}; const add = (d, e) => { if (d && d >= from && d <= to) (ev[d] ||= []).push(e); };
+  visible().forEach(a => { if (!ui.calDone && !isAktiv(a)) return; const c = calc(a), k = check(a); const done = !isAktiv(a);
+    if (ui.calTypes.lief) add(a.liefer, { t: "lief", a, txt: "🚚 " + objName(a), done });
+    if (ui.calTypes.prod) add(c.prodStart, { t: "prod", a, txt: "🏭 " + objName(a), done });
+    if (ui.calTypes.gza && c.ok) add(c.gza, { t: "gza", a, txt: (a.gesendet ? "✉ " : "📝 ") + objName(a), done: done || !!a.gesendet, lvl: k.lvl }); });
+  Object.values(ev).forEach(l => l.sort((x, y) => "gza prod lief".indexOf(x.t) - "gza prod lief".indexOf(y.t)));
+  return ev;
+}
+const evHtml = (e, full) => `<span class="ev ${e.t} ${e.t === "gza" && e.lvl === "rot" && !e.done ? "rot" : ""} ${e.done ? "done" : ""}" data-open="${e.a.id}" title="${esc({ lief: "Lieferung", prod: "Spätester Produktionsstart", gza: "GZA-Termin" }[e.t] + ": " + objName(e.a) + " · " + e.a.nr)}">${esc(e.txt)}${full ? `<br><span style="opacity:.8">${esc(e.a.nr)} · ${esc(zName(e.a.zeichnerId) || "ohne Zeichner")} · ${STATUS_KURZ[e.a.status]}${teil(e.a) ? " · " + esc(teil(e.a)) : ""}</span>` : ""}</span>`;
+function rCal() {
+  const t = todayS(); ui.calDate ||= t; const d0 = ui.calDate; const mode = ui.calMode; const mob = isMobile();
+  let title = "", body = "";
+  const tb = `<div class="toolbar"><div class="seg">${[["tag", "Tag"], ["woche", "Woche"], ["monat", "Monat"]].map(m => `<button data-calmode="${m[0]}" aria-pressed="${mode === m[0]}">${m[1]}</button>`).join("")}</div>
+    <button class="btn" data-calnav="-1" aria-label="Zurück">‹</button><button class="btn" data-calnav="0">Heute</button><button class="btn" data-calnav="1" aria-label="Weiter">›</button>
+    <span class="spacer"></span>${[["lief", "🚚 Lieferung"], ["prod", "🏭 Prod.-Start spät."], ["gza", "📝 GZA-Termin"]].map(x => `<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" data-caltype="${x[0]}" ${ui.calTypes[x[0]] ? "checked" : ""}>${x[1]}</label>`).join("")}<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" data-caldone ${ui.calDone ? "checked" : ""}>Erledigte</label></div>`;
+  if (mode === "monat") {
+    const dd = toD(d0); const first = toS(new Date(dd.getFullYear(), dd.getMonth(), 1, 12)); const start = monday(first); const last = toS(new Date(dd.getFullYear(), dd.getMonth() + 1, 0, 12)); const end = addDays(monday(last), 6);
+    const E = calEvents(start, end); title = MON[dd.getMonth()] + " " + dd.getFullYear(); const cells = [];
+    for (let x = start; x <= end; x = addDays(x, 1)) { const l = E[x] || []; const other = x.slice(0, 7) !== d0.slice(0, 7);
+      cells.push(`<div class="cal-d ${other ? "other" : ""} ${x === t ? "today" : ""} ${isHoliday(x) ? "hol" : ""}" data-calday="${x}"><span class="num">${+x.slice(8)}</span>${mob ? `<div class="dots">${l.slice(0, 8).map(e => `<i style="background:${e.t === "lief" ? "#1D4FB8" : e.t === "prod" ? "#6A3FB5" : e.lvl === "rot" ? "var(--bad)" : "var(--warn)"}"></i>`).join("")}</div>` : l.slice(0, 4).map(e => evHtml(e)).join("") + (l.length > 4 ? `<span class="more">+ ${l.length - 4} weitere</span>` : "")}</div>`); }
+    body = `<div class="cal"><div class="cal-grid">${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map(x => `<div class="cal-h">${x}</div>`).join("")}${cells.join("")}</div></div>`;
+    if (mob) { const l = calEvents(d0, d0)[d0] || []; body += `<div class="panel dayl" style="margin-top:12px"><h3 style="margin-top:0">${fmtDL(d0)}</h3>${l.map(e => evHtml(e, true)).join("") || `<div class="reason">Keine Termine.</div>`}</div>`; }
+  } else if (mode === "woche") {
+    const m = monday(d0); const days = mob ? [d0] : [0, 1, 2, 3, 4].map(i => addDays(m, i)); const E = calEvents(m, addDays(m, 6));
+    title = "KW " + isoWeek(m) + " · " + fmtD(m) + " – " + fmtD(addDays(m, 4)) + m.slice(0, 4);
+    const sat = [addDays(m, 5), addDays(m, 6)].flatMap(x => E[x] || []);
+    body = `<div class="cal"><div class="cal-grid wk" style="${mob ? "grid-template-columns:1fr" : ""}">${days.map(x => `<div class="cal-h">${fmtDW(x)}${isHoliday(x) ? " · Feiertag" : ""}</div>`).join("")}${days.map(x => `<div class="cal-d ${x === t ? "today" : ""} ${isHoliday(x) ? "hol" : ""}" data-calday="${x}" style="min-height:${mob ? 120 : 420}px">${(E[x] || []).map(e => evHtml(e, true)).join("") || `<span class="reason">–</span>`}</div>`).join("")}</div></div>${sat.length ? `<p class="hint">Am Wochenende: ${sat.map(e => esc(e.txt)).join(", ")}</p>` : ""}`;
+  } else {
+    const l = calEvents(d0, d0)[d0] || []; title = fmtDL(d0) + (isHoliday(d0) ? " · Feiertag/Ferien" : "");
+    const grp = (tp, h) => { const x = l.filter(e => e.t === tp); return x.length ? `<h3>${h} (${x.length})</h3>${x.map(e => evHtml(e, true)).join("")}` : ""; };
+    const z = visible().filter(a => isOpen(a) && calc(a).tage?.includes(d0));
+    body = `<div class="panel dayl">${grp("gza", "📝 GZA-Termine") + grp("prod", "🏭 Spätester Produktionsstart") + grp("lief", "🚚 Lieferungen") || `<div class="reason">Keine Termine an diesem Tag.</div>`}
+      <h3>Am Zeichnen an diesem Tag (${z.length})</h3>${z.map(a => `<div class="task ${check(a).lvl}" data-open="${a.id}"><div class="t">${esc(objName(a))}</div><div class="m">${esc(zName(a.zeichnerId) || "ohne Zeichner")} · ${fmtH(calc(a).zStd / Math.max(1, calc(a).tage.length))} an diesem Tag · ${calc(a).dlLabel} ${fmtD(calc(a).deadline)}</div></div>`).join("") || `<div class="reason">–</div>`}</div>`;
+  }
+  const od = visible().filter(a => isOpen(a) && calc(a).ok && calc(a).deadline < t).length;
+  return tb + (od ? `<div class="banner" style="display:block">${od} Aufträge mit überfälligem Termin vor heute · <a href="#" data-goto="prio|rot">in der Prioliste ansehen</a></div>` : "") + `<h2 style="margin:4px 0 12px">${title}</h2>` + body + `<div class="legend"><span><i style="background:#1D4FB8"></i>Lieferung</span><span><i style="background:#6A3FB5"></i>Spätester Produktionsstart (Lieferung − ${db.settings.prodAT} AT)</span><span><i style="background:var(--warn)"></i>GZA-Termin</span><span><i style="background:var(--bad)"></i>GZA überfällig</span></div>`;
+}
+
+/* ================= Auslastung Verkauf ================= */
+function ausgelastetBis(hours, capFn) { let rest = hours, d = todayS(), g = 0; if (rest <= 0) return null; while (rest > 0 && g++ < 800) { if (isWorkday(d)) rest -= capFn(d); if (rest > 0) d = addDays(d, 1); } return g >= 800 ? "" : d; }
+function verkaufData() {
+  const t = todayS(); const res = [];
+  db.standorte.forEach(s => {
+    const A = db.auftraege.filter(a => a.standortId === s.id && passGza(a));
+    const offenZ = A.filter(a => isOpen(a)); const zh = offenZ.reduce((x, a) => x + calc(a).zStd, 0); const zele = offenZ.reduce((x, a) => x + (+a.elemente || 0), 0);
+    const zs = db.zeichner.filter(z => z.standortId === s.id && z.aktiv); const zcap = d => zs.reduce((x, z) => x + zCapDay(z, d), 0);
+    const prod = A.filter(a => a.status !== "erledigt" && a.liefer >= t); const ph = prod.reduce((x, a) => x + hTot(a), 0); const pele = prod.reduce((x, a) => x + (+a.elemente || 0), 0);
+    const pcap = d => (Number(s.prodKap) || 0) / 5;
+    const ohneStd = A.filter(a => isAktiv(a) && stundenFehlen(a)).length;
+    const W = weeks(12).map(w => { const inW = prod.filter(a => a.liefer >= w.mon && a.liefer <= addDays(w.mon, 6)); const h = inW.reduce((x, a) => x + hTot(a), 0); const cap = workdaysBetween(w.mon, w.fri).length * pcap(); return { kw: w.kw, mon: w.mon, n: inW.length, ele: inW.reduce((x, a) => x + (+a.elemente || 0), 0), h, cap, p: cap ? h / cap : null }; });
+    res.push({ s, zh, zele, zBis: ausgelastetBis(zh, zcap), zcapTag: zcap(nextWorkday(t)), ph, pele, pBis: ausgelastetBis(ph, pcap), letzte: prod.map(a => a.liefer).sort().pop(), ohneStd, W, nOffen: offenZ.length, nProd: prod.length });
+  });
+  return res;
+}
+function rVerkauf() {
+  const R = verkaufData();
+  return `<div class="filters">${can("export") ? `<button class="btn primary" data-act="verkaufXlsx">Excel-Export</button><button class="btn" data-act="pdfVerkauf">PDF</button>` : ""}<span class="hint" style="margin:0">Stand ${fmtDL(todayS())} · aus allen aktiven Aufträgen</span></div>
+  ${R.map(r => `<section class="panel"><div class="panel-head"><h2><span class="sw" style="background:${esc(r.s.farbe)}"></span>${esc(r.s.name)}</h2></div>
+    <div class="big3">
+      <div class="kpi"><div class="l">Zeichner ausgelastet bis</div><div class="v">${r.zBis ? fmtD(r.zBis) + r.zBis.slice(2, 4) : "frei"}</div><div class="s">${fmtH(r.zh)} offen · ${r.zele} ELE · ${r.nOffen} Aufträge · ${fmtH(r.zcapTag)}/Tag Kapazität</div></div>
+      <div class="kpi"><div class="l">Produktion ausgelastet bis</div><div class="v">${r.pBis ? fmtD(r.pBis) + r.pBis.slice(2, 4) : "frei"}</div><div class="s">${fmtH(r.ph)} JKLM · ${r.pele} ELE · ${r.nProd} Lieferungen · ${r.s.prodKap} h/Woche</div></div>
+      <div class="kpi"><div class="l">Letzte geplante Lieferung</div><div class="v">${r.letzte ? fmtD(r.letzte) + r.letzte.slice(2, 4) : "–"}</div><div class="s">${r.ohneStd ? `<b style="color:var(--warn)">${r.ohneStd} Aufträge ohne Stunden</b> – Zahl ist zu tief` : "Alle Aufträge mit Stunden"}</div></div>
+    </div>
+    <div class="scroll-x" style="margin-top:14px"><table class="grid"><thead><tr><th>Woche</th><th class="num">Lieferungen</th><th class="num">ELE</th><th class="num">Std. JKLM</th><th class="num d-only">Kapazität</th><th style="min-width:140px">Produktion</th></tr></thead><tbody>${r.W.map(w => `<tr><td>KW ${w.kw} · ${fmtD(w.mon)}</td><td class="num">${w.n || ""}</td><td class="num">${w.ele || ""}</td><td class="num">${w.h ? r1(w.h) : ""}</td><td class="num d-only">${r1(w.cap)}</td><td>${w.p == null ? "–" : Math.round(w.p * 100) + " %"}<div class="pbar" style="margin-top:3px"><i style="width:${Math.min(100, Math.round((w.p || 0) * 100))}%;background:${lvlColor(w.p)}"></i></div></td></tr>`).join("")}</tbody></table></div></section>`).join("")}
+  <p class="hint">«Ausgelastet bis» = offene Stunden ab heute auf die Kapazität verteilt (Zeichner: Pensum und Abwesenheiten; Produktion: h/Woche pro Standort unter Zeichner & Abwesenheiten → Standorte).</p>`;
+}
+
+/* ================= Prov. Termine ================= */
+function rProv() {
+  const t = todayS();
+  const L = visible().filter(a => termin(a) === "prov" && isAktiv(a)).map(a => ({ a, c: calc(a) })).sort((x, y) => (x.a.liefer || "9").localeCompare(y.a.liefer || "9"));
+  return `<p class="hint" style="margin:0 0 12px">Aufträge mit «Termin prov.» im Memo. ${db.settings.provAT} Arbeitstage vor der Lieferung kommt die Meldung «Achtung Termin prov. noch fixieren». Sobald die Tourendispo «Termin fix» meldet, verschwindet der Auftrag beim nächsten Import von hier.</p>
+  ${L.length ? `<div class="cards">${L.map(({ a, c }) => { const due = c.provWarn && t >= c.provWarn; const lvl = due ? (a.liefer <= addDays(t, 14) ? "rot" : "gelb") : "gruen"; return `<div class="ocard ${lvl}" data-open="${a.id}" style="grid-template-columns:118px minmax(0,1fr) 150px 190px">
+    <div><div class="gzadate"><small>Lieferung prov.</small>${fmtD(a.liefer)}</div><div class="reason">KW ${a.liefer ? isoWeek(a.liefer) : "–"}</div></div>
+    <div class="main" style="min-width:0"><div class="ttl">${esc(objName(a))}</div><div class="sub">${esc(a.nr)} · ${esc(a.kunde)}${a.zeichnerId ? " · " + esc(zName(a.zeichnerId)) : ""}</div><div class="msg ${lvl}">${due ? "Achtung Termin prov. noch fixieren" : "Meldung ab " + fmtDW(c.provWarn)}</div></div>
+    <div><span class="lab">Fixieren bis</span><b style="font-family:var(--num);font-size:22px">${fmtD(c.provWarn)}</b></div><div>${statusChip(a)}</div></div>`; }).join("")}</div>` : `<div class="panel empty">Keine provisorischen Termine offen.</div>`}`;
+}
+
+/* ================= Kalkulation ================= */
+function kalkCalc() { const K = db.settings.kalk; const q = ui.kq; const out = {}; for (const sec in K) { let t = 0; K[sec].items.forEach((it, i) => { const n = Number((q[sec] || {})[i]) || 0; t += n * Number(it[1]) * (/pe-x/i.test(it[0]) && (q[sec] || {})["cns" + i] ? 1.5 : 1); }); out[sec] = Math.round(t * 100) / 100; } return out; }
+function rKalk() {
+  const K = db.settings.kalk; const R = kalkCalc(); const ed = can("einstellungen") ? "" : "disabled";
+  const sec = key => { const S = K[key]; const q = ui.kq[key] || {}; return `<section class="panel"><h2 style="margin-bottom:10px">${esc(S.titel)}</h2>
+    <div class="krow head"><span>Position</span><span style="text-align:right">Std./Teil</span><span style="text-align:right">Teile</span><span style="text-align:right">Std.</span></div>
+    ${S.items.map((it, i) => { const pex = /pe-x/i.test(it[0]); const sum = (Number(q[i]) || 0) * Number(it[1]) * (pex && q["cns" + i] ? 1.5 : 1); return `<div class="krow">
+      ${/^spezielles/i.test(it[0]) || it[2] ? `<input class="name" data-kname="${key}|${i}" value="${esc(it[0])}" ${ed}>` : `<span>${esc(it[0])}${pex ? `<label style="display:flex;gap:5px;align-items:center;font-size:12px;color:var(--ink-3)"><input type="checkbox" data-kcns="${key}|${i}" ${q["cns" + i] ? "checked" : ""}> bei CNS × 1.5</label>` : ""}</span>`}
+      <input type="number" inputmode="decimal" step="0.05" min="0" data-krate="${key}|${i}" value="${it[1]}" ${ed}><input type="number" inputmode="decimal" step="1" min="0" data-kq="${key}|${i}" value="${q[i] ?? ""}" placeholder="0"><span class="sum" data-ksum="${key}|${i}">${Math.round(sum * 100) / 100}</span></div>`; }).join("")}
+    <div class="ktotal"><span>Total${S.ziel ? " → Spalte " + S.ziel : ""}</span><b data-ktot="${key}">${R[key]} Std.</b></div></section>`; };
+  const opts = db.auftraege.filter(a => isAktiv(a)).sort((x, y) => (x.liefer || "").localeCompare(y.liefer || "")).map(a => `<option value="${a.id}" ${ui.kTarget === a.id ? "selected" : ""}>${esc(a.nr)} · ${esc(objName(a)).slice(0, 40)}${stundenFehlen(a) ? " ⚠" : ""}</option>`).join("");
+  return `<section class="panel"><div class="panel-head"><h2>Resultat</h2><p>Std./Teil kannst du anpassen, sie bleiben gespeichert.</p><span class="spacer"></span><button class="btn small" data-act="kReset">Mengen leeren</button></div>
+  <div class="result" id="kResult">${kalkResult(R)}</div>
+  ${can("auftraege") ? `<div class="filters" style="margin-top:14px"><select id="kTarget" style="flex:1 1 260px"><option value="">Auftrag wählen …</option>${opts}</select><button class="btn primary" data-act="kApply">Stunden auf Auftrag übernehmen</button></div>
+  <p class="hint">Monteure → Spalte J, Verrohrung → Spalte L (K und M werden 0). Ist bei «Zeichnen» etwas erfasst, gilt es als Zeichenstunden. ⚠ = ohne Stunden. Beim nächsten Import gelten wieder die Stunden der Tourendispo, falls dort welche stehen.</p>` : ""}</section>
+  <div class="kalk">${sec("monteure")}${sec("verrohrung")}${sec("zeichnen")}</div>
+  <section class="panel"><div class="panel-head"><h2>Faktor überprüfen (Nachkalkulation)</h2><p>Stunden aus Enventa gegenüber den effektiven Zeichnerstunden</p></div>
+  <div class="formgrid"><label>Objekt<input id="nkObj" value="${esc(ui.nkObj || "")}" placeholder="z.B. Andermatt Drei Könige"></label><label>Stunden laut Enventa<input type="number" inputmode="decimal" id="nkA" value="${ui.nkA ?? ""}"></label><label>Zeichnerstunden effektiv (IST)<input type="number" inputmode="decimal" id="nkB" value="${ui.nkB ?? ""}"></label><div class="fl">Faktor<b id="nkF" style="font-family:var(--num);font-size:30px;color:var(--ink)">${ui.nkA && ui.nkB ? Math.round(ui.nkA / ui.nkB * 1000) / 1000 : "–"}</b></div></div>${nkAuto()}</section>`;
+}
+function kalkResult(R) { const F = db.settings.faktoren, fv = db.settings.faktorVerr; return `<div><span>Total (J + L)</span><b>${r1(R.monteure + R.verrohrung)} h</b>Monteure ${r1(R.monteure)} · Verrohrung ${r1(R.verrohrung)}</div>${KOMPLEX.map(k => `<div class="${k[0] === "durchschnitt" ? "hl" : ""}"><span>Zeichner ${k[1]}</span><b>${r1(R.monteure * F[k[0]] + R.verrohrung * fv)} h</b>${r1(R.monteure)} × ${F[k[0]]} + ${r1(R.verrohrung)} × ${fv}</div>`).join("")}<div><span>Zeichnen direkt erfasst</span><b>${r1(R.zeichnen)} h</b></div>`; }
+function nkAuto() {
+  const L = db.auftraege.filter(a => has(a.istStd) && +a.istStd > 0 && hTot(a) > 0);
+  if (!L.length) return `<p class="hint">Sobald Aufträge gelb (gezeichnet) sind und in Spalte C Stunden stehen, rechnet das Tool hier den tatsächlichen Faktor pro Schwierigkeitsgrad.</p>`;
+  return `<table class="grid" style="margin-top:12px"><thead><tr><th>Schwierigkeit</th><th class="num">Aufträge</th><th class="num">IST ÷ (J+K)</th><th class="num">Eingestellt</th></tr></thead><tbody>${KOMPLEX.map(k => { const x = L.filter(a => (a.komplex || "durchschnitt") === k[0]); if (!x.length) return ""; const f = x.reduce((s, a) => s + Number(a.istStd), 0) / Math.max(0.1, x.reduce((s, a) => s + hJK(a), 0)); return `<tr><td>${k[1]}</td><td class="num">${x.length}</td><td class="num"><b>${Math.round(f * 100) / 100}</b></td><td class="num">${db.settings.faktoren[k[0]]}</td></tr>`; }).join("")}</tbody></table>`;
+}
+
+/* ================= Auswertung & Export ================= */
+function periodKey(d, p) { if (p === "tag") return d; if (p === "woche") return isoYear(d) + "-KW" + pad(isoWeek(d)); if (p === "monat") return d.slice(0, 7); return d.slice(0, 4); }
+function periodLabel(k, p) { if (p === "tag") return fmtDL(k); if (p === "woche") return "KW " + k.slice(-2) + " / " + k.slice(0, 4); if (p === "monat") { const [y, m] = k.split("-"); return MON[+m - 1].slice(0, 3) + " " + y; } return k; }
+function evalData(p, von, bis, zIds) {
+  const rows = {}; const row = (z, k) => ((rows[z] ||= {})[k] ||= { h: 0, e: 0, cap: 0, wd: 0, auf: new Set(), ist: 0, abs: 0 });
+  zIds.forEach(id => { const z = zById(id); workdaysBetween(von, bis).forEach(d => { const r = row(id, periodKey(d, p)); r.cap += zCapDay(z, d); r.wd += 1; if (absOn(z, d)) r.abs += 1; }); });
+  visible().forEach(a => { if (!zIds.includes(a.zeichnerId)) return; const dd = drawDaily(a); const c = calc(a);
+    for (const d in dd) { if (d < von || d > bis) continue; const r = row(a.zeichnerId, periodKey(d, p)); r.h += dd[d][0]; r.e += dd[d][1]; }
+    if (c.ok && c.gza >= von && c.gza <= bis) { const r = row(a.zeichnerId, periodKey(c.gza, p)); r.auf.add(a.id); if (has(a.istStd)) r.ist += Number(a.istStd); } });
+  return rows;
+}
+function rEval() {
+  const t = todayS(); ui.evVon ||= t.slice(0, 4) + "-01-01"; ui.evBis ||= addDays(t, 7 * db.settings.horizon);
+  const p = ui.evPeriod; const zIds = ui.evZ ? [ui.evZ] : db.zeichner.filter(z => z.aktiv).map(z => z.id);
+  const D = evalData(p, ui.evVon, ui.evBis, zIds);
+  const tot = zIds.map(id => { const s = Object.values(D[id] || {}).reduce((o, x) => ({ h: o.h + x.h, e: o.e + x.e, cap: o.cap + x.cap, wd: o.wd + x.wd, n: o.n + x.auf.size, ist: o.ist + x.ist, abs: o.abs + x.abs }), { h: 0, e: 0, cap: 0, wd: 0, n: 0, ist: 0, abs: 0 }); return { z: zById(id), ...s }; }).filter(x => x.z);
+  const sel = (id, v, opts) => `<select id="${id}">${opts.map(o => `<option value="${o[0]}" ${v === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select>`;
+  const bar = q => `<div class="pbar" style="margin-top:4px"><i style="width:${Math.min(100, Math.round((q || 0) * 100))}%;background:${lvlColor(q)}"></i></div>`;
+  let detail = "";
+  if (ui.evZ) { const r = D[ui.evZ] || {}; detail = `<section class="panel"><div class="panel-head"><h2>${esc(zName(ui.evZ))} · ${{ tag: "pro Tag", woche: "pro Woche", monat: "pro Monat", jahr: "pro Jahr" }[p]}</h2></div><div class="scroll-x"><table class="grid"><thead><tr><th>Periode</th><th class="num d-only">GZA</th><th class="num">Elemente</th><th class="num">Std.</th><th class="num d-only">IST</th><th class="num d-only">Kapazität</th><th class="num d-only">Abwesend AT</th><th>Auslastung</th></tr></thead><tbody>${Object.keys(r).sort().filter(k => r[k].h || r[k].cap).map(k => { const x = r[k]; const q = x.cap ? x.h / x.cap : null; return `<tr><td>${periodLabel(k, p)}</td><td class="num d-only">${x.auf.size || ""}</td><td class="num">${r1(x.e)}</td><td class="num">${r1(x.h)}</td><td class="num d-only">${x.ist ? r1(x.ist) : ""}</td><td class="num d-only">${r1(x.cap)}</td><td class="num d-only">${x.abs || ""}</td><td>${q == null ? "–" : Math.round(q * 100) + " %"}${bar(q)}</td></tr>`; }).join("") || `<tr><td colspan="8" class="empty">Keine Daten im Zeitraum.</td></tr>`}</tbody></table></div></section>`; }
+  return `<section class="panel"><div class="filters" style="margin:0;align-items:flex-end">
+    <label class="fl">Zeichner${sel("evZ", ui.evZ, [["", "Alle Zeichner"], ...db.zeichner.map(z => [z.id, z.name])])}</label>
+    <label class="fl">Einteilung${sel("evP", p, [["tag", "Pro Tag"], ["woche", "Pro Woche"], ["monat", "Pro Monat"], ["jahr", "Pro Jahr"]])}</label>
+    <label class="fl">Von<input type="date" id="evVon" value="${ui.evVon}"></label><label class="fl">Bis<input type="date" id="evBis" value="${ui.evBis}"></label>
+    <span class="spacer"></span>${can("export") ? `<button class="btn primary" data-act="exportAll">Excel: alle Zeichner</button>${ui.evZ ? `<button class="btn" data-act="exportOne">Excel: ${esc(zName(ui.evZ))}</button>` : ""}` : ""}</div>
+    <p class="hint">Soll-Stunden und Elemente werden auf das Zeichnungsfenster verteilt. IST = Stunden aus Spalte C, sobald der Auftrag gelb (gezeichnet) ist.</p></section>
+  <section class="panel"><div class="panel-head"><h2>Zeitraum ${chDate(ui.evVon)} – ${chDate(ui.evBis)}</h2></div>
+  ${isMobile() ? `<div class="cards">${tot.map(x => { const q = x.cap ? x.h / x.cap : null; return `<div class="ocard" data-evz="${x.z.id}" style="grid-template-columns:1fr 1fr"><div class="main ttl" style="grid-column:1/-1"><span class="sw" style="background:${esc(sById(x.z.standortId)?.farbe || "#ccc")}"></span>${esc(x.z.name)}</div><div><span class="lab">Elemente</span><b>${r1(x.e)}</b> <span class="reason">${x.wd ? r1(x.e / x.wd) + "/Tag" : ""}</span></div><div><span class="lab">Soll / IST</span><b>${r1(x.h)} h</b> <span class="reason">${x.ist ? "IST " + r1(x.ist) : ""}</span></div><div><span class="lab">GZA-Termine</span><b>${x.n}</b></div><div><span class="lab">Auslastung</span><b>${q == null ? "–" : Math.round(q * 100) + " %"}</b>${bar(q)}</div></div>`; }).join("")}</div>` : `<div class="scroll-x"><table class="grid"><thead><tr><th>Zeichner</th><th>Pensum</th><th class="num">GZA</th><th class="num">Elemente</th><th class="num">Ele/Tag</th><th class="num">Soll-Std</th><th class="num">IST-Std</th><th class="num">Kapazität</th><th class="num">Abwesend AT</th><th style="min-width:140px">Auslastung</th></tr></thead><tbody>
+    ${tot.map(x => { const q = x.cap ? x.h / x.cap : null; return `<tr class="click" data-evz="${x.z.id}"><td><span class="sw" style="background:${esc(sById(x.z.standortId)?.farbe || "#ccc")}"></span><b>${esc(x.z.name)}</b></td><td>${pens(x.z)}</td><td class="num">${x.n}</td><td class="num">${r1(x.e)}</td><td class="num">${x.wd ? r1(x.e / x.wd) : "–"}</td><td class="num">${r1(x.h)}</td><td class="num">${x.ist ? r1(x.ist) : "–"}</td><td class="num">${r1(x.cap)}</td><td class="num">${x.abs || ""}</td><td>${q == null ? "–" : Math.round(q * 100) + " %"}${bar(q)}</td></tr>`; }).join("")}</tbody></table></div>`}</section>${detail}`;
+}
+function writeXlsx(sheets, fname) {
+  if (typeof XLSX !== "undefined") {
+    const wb = XLSX.utils.book_new(); const used = new Set();
+    sheets.forEach(([n, rows]) => { let nm = n.replace(/[\\\/\?\*\[\]:]/g, "").slice(0, 28) || "Blatt", i = 2; while (used.has(nm)) nm = nm.slice(0, 25) + " " + i++; used.add(nm); const ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = (rows[1] || rows[0] || []).map((h, i) => ({ wch: Math.min(40, Math.max(9, ...rows.slice(0, 300).map(r => String(r[i] ?? "").length))) })); XLSX.utils.book_append_sheet(wb, ws, nm); });
+    XLSX.writeFile(wb, fname + ".xlsx"); toast("Excel-Export erstellt");
+  } else { download(fname + ".csv", "\uFEFF" + sheets.map(([n, rows]) => n + "\r\n" + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(";")).join("\r\n")).join("\r\n\r\n"), "text/csv"); toast("Excel-Bibliothek nicht geladen, Export als CSV"); }
+}
+function exportExcel(onlyId) {
+  if (!need("export")) return;
+  const zIds = onlyId ? [onlyId] : db.zeichner.map(z => z.id); const von = ui.evVon, bis = ui.evBis; const sheets = [];
+  const H = ["Zeichner", "Standort", "Pensum %", "Periode", "GZA-Termine", "Elemente", "Elemente pro Arbeitstag", "Soll-Stunden", "IST-Stunden", "Kapazität Std", "Abwesend AT", "Auslastung %"];
+  const lineOf = (z, label, x) => [z.name, sById(z.standortId)?.name || "", Number(z.pensum) || 0, label, x.auf.size, r1(x.e), x.wd ? r1(x.e / x.wd) : 0, r1(x.h), r1(x.ist), r1(x.cap), x.abs, x.cap ? Math.round(x.h / x.cap * 100) : ""];
+  const DA = evalData("jahr", von, bis, zIds); const ov = [["Zeitraum " + chDate(von) + " – " + chDate(bis)], H.filter((h, i) => i !== 3)];
+  zIds.forEach(id => { const z = zById(id); const s = Object.values(DA[id] || {}).reduce((o, x) => { o.h += x.h; o.e += x.e; o.cap += x.cap; o.wd += x.wd; o.ist += x.ist; o.abs += x.abs; x.auf.forEach(v => o.auf.add(v)); return o; }, { h: 0, e: 0, cap: 0, wd: 0, ist: 0, abs: 0, auf: new Set() }); const l = lineOf(z, "", s); l.splice(3, 1); ov.push(l); });
+  sheets.push(["Übersicht", ov]);
+  [["tag", "Pro Tag"], ["woche", "Pro Woche"], ["monat", "Pro Monat"], ["jahr", "Pro Jahr"]].forEach(([p, name]) => { const D = evalData(p, von, bis, zIds); const rows = [H]; zIds.forEach(id => { const z = zById(id); Object.keys(D[id] || {}).sort().forEach(k => { const x = D[id][k]; if (!x.h && !x.ist && (p === "tag" || !x.cap)) return; rows.push(lineOf(z, periodLabel(k, p), x)); }); }); sheets.push([name, rows]); });
+  const ab = [["Zeichner", "Art", "Von", "Bis", "Anteil %", "Arbeitstage", "Notiz"]]; zIds.forEach(id => { const z = zById(id); (z.abwesend || []).forEach(x => ab.push([z.name, absT(x.typ)[1], chDate(x.von), chDate(x.bis), Number(x.anteil) || 100, workdaysBetween(x.von, x.bis).length, x.notiz || ""])); }); sheets.push(["Abwesenheiten", ab]);
+  sheets.push(["Aufträge", auftragRows(visible().filter(a => zIds.includes(a.zeichnerId) || (!onlyId && !a.zeichnerId)))]);
+  if (!onlyId) zIds.forEach(id => { const z = zById(id); const D = evalData("woche", von, bis, [id]); const rows = [H]; Object.keys(D[id] || {}).sort().forEach(k => { const x = D[id][k]; if (x.h || x.cap) rows.push(lineOf(z, periodLabel(k, "woche"), x)); }); sheets.push([z.name, rows]); });
+  writeXlsx(sheets, "Zeichner-Auslastung_" + (onlyId ? zName(onlyId).replace(/\s+/g, "-") : "alle") + "_" + todayS());
+}
+function auftragRows(list) {
+  const A = [["Auftrag", "Objekt", "Teil", "Kunde", "Strasse", "PLZ", "Ort", "Standort", "Zeichner", "Lieferdatum", "Spät. Prod.-Start", "Termin", "GZA-Termin", "GZA gesendet", "Planstand (O)", "Schwierigkeit", "J ELE", "K VerR", "L Schweissen", "M Isolieren", "Total JKLM", "Soll Zeichner", "Quelle", "IST Zeichner", "Elemente", "Info Tourendispo", "Meldung"]];
+  list.forEach(a => { const c = calc(a), k = check(a); A.push([a.nr, objName(a), teil(a), a.kunde, a.strasse, a.plz, a.ort, sById(a.standortId)?.name || "", zName(a.zeichnerId), chDate(a.liefer), chDate(c.prodStart), termin(a), chDate(c.gza), chDate(a.gesendet), statusName(a.status), a.grad || kName(a.komplex), +a.hJ || 0, +a.hK || 0, +a.hL || 0, +a.hM || 0, r1(hTot(a)), c.zStd, zQuelle(a), has(a.istStd) ? +a.istStd : "", +a.elemente || "", a.dispoInfo || "", k.txt]); });
+  return A;
+}
+function exportVerkauf() {
+  if (!need("export")) return; const R = verkaufData();
+  const s1 = [["Auslastung Stand " + chDate(todayS())], ["Standort", "Zeichner ausgelastet bis", "Offene Zeichenstunden", "ELE offen (Zeichner)", "Aufträge offen", "Produktion ausgelastet bis", "Std. JKLM", "ELE (Produktion)", "Lieferungen", "Letzte Lieferung", "Aufträge ohne Stunden"]];
+  R.forEach(r => s1.push([r.s.name, chDate(r.zBis) || "frei", r1(r.zh), r.zele, r.nOffen, chDate(r.pBis) || "frei", r1(r.ph), r.pele, r.nProd, chDate(r.letzte), r.ohneStd]));
+  const s2 = [["Standort", "KW", "Woche ab", "Lieferungen", "ELE", "Std. JKLM", "Kapazität", "Auslastung %"]]; R.forEach(r => r.W.forEach(w => s2.push([r.s.name, w.kw, chDate(w.mon), w.n, w.ele, r1(w.h), r1(w.cap), w.p == null ? "" : Math.round(w.p * 100)])));
+  writeXlsx([["Auslastung", s1], ["Pro Woche", s2], ["Aufträge", auftragRows(db.auftraege.filter(a => isAktiv(a)))]], "Auslastung-Verkauf_" + todayS());
+}
+/* ---- PDF über die Druckfunktion des Browsers ---- */
+function printTable(title, sub, head, rows) {
+  if (!need("export")) return;
+  $("#print").innerHTML = `<h1>${esc(title)}</h1><p>${esc(sub)} · Stand ${fmtDL(todayS())}</p><table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  setTimeout(() => window.print(), 50);
+}
+const pdfRow = x => { const a = x.a, c = x.c; return [chDate(a.liefer), chDate(c.prodStart), chDate(c.gza), a.nr, objName(a) + (teil(a) ? " – " + teil(a) : ""), [a.strasse, [a.plz, a.ort].filter(Boolean).join(" ")].filter(Boolean).join(", "), a.kunde, zName(a.zeichnerId), STATUS_KURZ[a.status] + (a.grad ? " " + a.grad : ""), a.elemente || "", stundenFehlen(a) ? "fehlt" : r1(c.zStd), check(a).txt]; };
+const PDF_HEAD = ["Lieferung", "Prod.-Start", "GZA bis", "Auftrag", "Objekt", "Adresse", "Kunde", "Zeichner", "Planstand", "ELE", "Std.", "Meldung"];
+
+/* ================= Zeichner & Abwesenheiten ================= */
+function rTeam() {
+  const t = todayS(); const ez = can("zeichner") ? "" : "disabled";
+  return `<section class="panel"><div class="panel-head"><h2>Zeichner</h2><p>Werden beim Import aus Spalte Q (PL) angelegt. Pensum über 100 % ist möglich, z.B. 500 % wenn 5 Personen unter einem Namen zeichnen.</p><span class="spacer"></span>${can("zeichner") ? `<button class="btn small" data-act="addZ">＋ Zeichner</button>` : ""}</div>
+  <div class="rows">${db.zeichner.map(z => `<div class="zrow">
+    <label class="fl nm">Name<input data-z="${z.id}|name" value="${esc(z.name)}" ${ez}><span class="reason" style="font-weight:400">${esc(z.raw || "")}</span></label>
+    <label class="fl">Standort<select data-z="${z.id}|standortId" ${ez}>${db.standorte.map(s => `<option value="${s.id}" ${s.id === z.standortId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
+    <label class="fl">Pensum %<input type="number" inputmode="numeric" min="0" step="10" data-z="${z.id}|pensum" value="${z.pensum}" ${ez}></label>
+    <label class="fl">h/Tag (100 %)<input type="number" inputmode="decimal" min="1" max="12" step="0.1" data-z="${z.id}|stdTag" value="${z.stdTag}" ${ez}></label>
+    <label class="fl">Aktiv<input type="checkbox" data-z="${z.id}|aktiv" ${z.aktiv ? "checked" : ""} style="margin:8px 0" ${ez}></label>
+    ${can("zeichner") ? `<button class="btn small danger" data-delz="${z.id}">Entfernen</button>` : "<span></span>"}
+    <div class="absl"><span class="lab" style="margin:0">Abwesenheiten</span>${(z.abwesend || []).filter(x => x.bis >= addDays(t, -60)).sort((x, y) => x.von.localeCompare(y.von)).map(x => `<span class="abs" style="background:${absT(x.typ)[2]};display:inline-block;margin:0" ${can("zeichner") ? `data-abs="${z.id}|${x.id}"` : ""}>${absT(x.typ)[1]}${Number(x.anteil) < 100 ? " " + x.anteil + "%" : ""} · ${fmtD(x.von)}–${fmtD(x.bis)}</span>`).join("")}${can("zeichner") ? `<button class="btn small" data-addabs="${z.id}">＋ Abwesenheit</button>` : ""}</div>
+  </div>`).join("") || `<div class="empty">Noch keine Zeichner. Sie entstehen beim Import automatisch.</div>`}</div></section>
+  <section class="panel"><div class="panel-head"><h2>Standorte</h2><p>Produktionskapazität für «Auslastung Verkauf».</p><span class="spacer"></span>${can("einstellungen") ? `<button class="btn small" data-act="addS">＋ Standort</button>` : ""}</div>
+  <div class="rows">${db.standorte.map(s => `<div class="zrow" style="grid-template-columns:minmax(0,1fr) 120px 160px auto"><label class="fl">Name<input data-s="${s.id}|name" value="${esc(s.name)}" ${can("einstellungen") ? "" : "disabled"}></label><label class="fl">Farbe<input type="color" data-s="${s.id}|farbe" value="${esc(s.farbe)}" style="height:38px;padding:3px" ${can("einstellungen") ? "" : "disabled"}></label><label class="fl">Produktion h/Woche<input type="number" min="0" step="10" data-s="${s.id}|prodKap" value="${s.prodKap ?? 0}" ${can("einstellungen") ? "" : "disabled"}></label>${can("einstellungen") ? `<button class="btn small danger" data-dels="${s.id}">Entfernen</button>` : ""}</div>`).join("")}</div></section>`;
+}
+
+/* ================= Benutzer & Rechte (nur Admin) ================= */
+function rUsers() {
+  if (me.local) return `<section class="panel"><h2>Benutzer & Rechte</h2><p class="hint">Die Anmeldung ist noch nicht aktiv. Sobald im Tool die Firebase-Konfiguration eingetragen ist, melden sich alle mit ihrer Adresse @${DOMAIN} an. ${esc(ADMIN_EMAIL)} ist Administrator und gibt neue Konten hier frei.</p>
+    <p class="hint">Vorlagen für Rechte: ${Object.values(PRESETS).map(p => "<b>" + esc(p.name) + "</b>").join(" · ")}</p></section>`;
+  const zOpt = sel => `<option value="">– kein Zeichner –</option>` + db.zeichner.map(z => `<option value="${z.id}" ${sel === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("");
+  return `<p class="hint" style="margin:0 0 12px">Neue Konten (nur @${DOMAIN}) erscheinen hier als «wartet». Erst nach deiner Freigabe sehen sie etwas – und nur, was du unten anhakst.</p><div class="rows">${users.map(u => { const r = u.rechte || { views: {}, edit: {} }; const adm = u.email === ADMIN_EMAIL;
+    return `<div class="urow"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>${esc(u.email)}</b><span class="chip ${u.status === "aktiv" ? "ok" : u.status === "wartet" ? "prov" : "bad"}">${u.status}</span>${adm ? '<span class="chip gza">Administrator</span>' : ""}<span class="spacer"></span>
+      ${adm ? "" : `${u.status !== "aktiv" ? `<button class="btn small primary" data-ustat="${u.uid}|aktiv">Freigeben</button>` : `<button class="btn small" data-ustat="${u.uid}|gesperrt">Sperren</button>`}<select data-upreset="${u.uid}"><option value="">Vorlage anwenden …</option>${Object.entries(PRESETS).map(([k, p]) => `<option value="${k}">${esc(p.name)}</option>`).join("")}</select><button class="btn small danger" data-udel="${u.uid}">Löschen</button>`}</div>
+      ${adm ? "" : `<div class="grid2"><span class="lab" style="grid-column:1/-1;margin:4px 0 0">Darf sehen</span>${VIEW_KEYS.map(v => `<label class="cb"><input type="checkbox" data-uview="${u.uid}|${v[0]}" ${r.views?.[v[0]] ? "checked" : ""}>${v[1]}</label>`).join("")}
+      <span class="lab" style="grid-column:1/-1;margin:8px 0 0">Darf machen</span>${EDIT_KEYS.map(v => `<label class="cb"><input type="checkbox" data-uedit="${u.uid}|${v[0]}" ${r.edit?.[v[0]] ? "checked" : ""}>${v[1]}</label>`).join("")}
+      <span class="lab" style="grid-column:1/-1;margin:8px 0 0">Einschränkung</span><label class="cb"><input type="checkbox" data-unur="${u.uid}" ${r.nurEigene ? "checked" : ""}>Nur eigene Aufträge</label><label class="fl" style="font-weight:500">Ist Zeichner<select data-uz="${u.uid}">${zOpt(r.zeichnerId)}</select></label></div>`}</div>`; }).join("") || `<div class="empty">Noch keine Benutzer.</div>`}</div>`;
+}
+async function userUpdate(uid, fn) { const u = users.find(x => x.uid === uid); if (!u) return; const r = JSON.parse(JSON.stringify(u.rechte || { views: {}, edit: {} })); const patch = fn(r, u) || {}; try { await FB.F.setDoc(FB.F.doc(FB.fs, "users", uid), { rechte: r, ...patch }, { merge: true }); toast("Gespeichert"); } catch (e) { toast("Fehler: " + (e.code || e.message)); } }
+
+/* ================= Import & Einstellungen ================= */
+function rData() {
+  const st = db.settings; const F = st.faktoren; const es = can("einstellungen") ? "" : "disabled";
+  return `${can("import") ? `<section class="panel" id="importPanel"><div class="panel-head"><h2>Tourendispo einlesen</h2><p>Datei wählen oder Zeilen in Excel kopieren und unten einfügen. Bereits erfasste Aufträge werden verglichen und aktualisiert.</p></div>
+  <div class="filters"><input type="file" id="file" accept=".xlsm,.xlsx,.xls,.csv"></div>
+  <textarea id="paste" placeholder="Hier einfügen (Strg+V oder lange drücken → Einfügen). Farben werden aus Excel mitübernommen."></textarea>
+  <div id="imp">${ui.imp ? importView() : ""}</div></section>` : ""}
+  ${db.importLog?.length ? `<section class="panel"><div class="panel-head"><h2>Import-Verlauf</h2><p>Was die letzten Importe verändert haben</p></div>${db.importLog.map((l, i) => `<details ${i ? "" : "open"} style="margin-bottom:10px"><summary style="cursor:pointer;font-weight:600">${new Date(l.at).toLocaleString("de-CH")} · ${esc(l.datei)}</summary>${logHtml(l, 200)}</details>`).join("")}</section>` : ""}
+  <section class="panel"><div class="panel-head"><h2>Zeilenfarben der Tourendispo</h2><p>Welche Farbe heisst welcher Standort und welcher Stand. Steht in der Tourendispo ein Abschnitt «Lachen» / «Oberentfelden», gilt dieser als Standort.</p></div>
+  <div class="colormap" style="grid-template-columns:auto auto 1fr 1fr auto;max-width:820px">${st.farben.map((f, i) => `<span class="swbig" style="background:#${f.hex}"></span><span>#${f.hex}</span><select data-farbe="${i}|standortId" ${es}><option value="">–</option>${db.standorte.map(s => `<option value="${s.id}" ${s.id === f.standortId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select><select data-farbe="${i}|phase" ${es}>${PHASEN.map(p => `<option value="${p[0]}" ${p[0] === (f.phase || "") ? "selected" : ""}>${p[1]}</option>`).join("")}</select>${can("einstellungen") ? `<button class="btn small danger" data-delfarbe="${i}">×</button>` : "<span></span>"}`).join("")}</div></section>
+  <section class="panel"><div class="panel-head"><h2>Faktoren Zeichenaufwand</h2><p>Zeichenstunden = (J + K) × Faktor nach Schwierigkeit (E/M/S aus Spalte O) + (L + M) × Faktor Verrohrung. Steht in Memo C eine Stundenzahl, gilt diese.</p></div>
+  <div class="formgrid">${KOMPLEX.map(k => `<label>J + K · ${k[1]}<input type="number" inputmode="decimal" step="0.05" min="0" data-fak="${k[0]}" value="${F[k[0]]}" ${es}></label>`).join("")}<label>L + M · Verrohrung<input type="number" inputmode="decimal" step="0.05" min="0" data-set="faktorVerr" value="${st.faktorVerr}" ${es}></label></div></section>
+  <section class="panel"><div class="panel-head"><h2>Fristen</h2></div><div class="formgrid">
+    <label>GZA-Abgabe vor Lieferung (AT)<input type="number" inputmode="numeric" min="0" max="60" data-set="gzaAT" value="${st.gzaAT}" ${es}></label>
+    <label>Spätester Produktionsstart vor Lieferung (AT)<input type="number" inputmode="numeric" min="0" max="30" data-set="prodAT" value="${st.prodAT}" ${es}></label>
+    <label>Meldung prov. Termin vor Lieferung (AT)<input type="number" inputmode="numeric" min="0" max="80" data-set="provAT" value="${st.provAT}" ${es}></label>
+    <label>Kunde nachfassen nach (AT)<input type="number" inputmode="numeric" min="1" max="30" data-set="gesendetAT" value="${st.gesendetAT}" ${es}></label>
+    <label>Planungshorizont Übersicht (Wochen)<input type="number" inputmode="numeric" min="4" max="26" data-set="horizon" value="${st.horizon}" ${es}></label>
+    <label>Standard-Arbeitszeit h/Tag<input type="number" inputmode="decimal" min="1" max="12" step="0.1" data-set="defaultStdTag" value="${st.defaultStdTag}" ${es}></label>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-setb="autoErledigt" ${st.autoErledigt ? "checked" : ""} ${es}>Nach dem Lieferdatum automatisch erledigt</label></div>
+  <p class="hint">Fristen zählen Montag bis Freitag; fällt eine Frist in die Betriebsferien, gilt der letzte Arbeitstag davor. «GZA bis …» oder «GZA KW …» aus der Tourendispo hat Vorrang.</p>
+  <h3 style="margin-top:16px">Betriebsferien und Feiertage</h3>
+  <div class="rows" style="max-width:720px">${st.holidays.map((h, i) => `<div class="zrow" style="grid-template-columns:minmax(0,1fr) 150px 150px auto;align-items:center"><input data-hol="${i}|name" value="${esc(h.name)}" ${es}><input type="date" data-hol="${i}|von" value="${h.von}" ${es}><input type="date" data-hol="${i}|bis" value="${h.bis}" ${es}>${can("einstellungen") ? `<button class="btn small danger" data-delhol="${i}">Entfernen</button>` : ""}</div>`).join("")}</div>
+  ${can("einstellungen") ? `<button class="btn small" style="margin-top:8px" data-act="addHol">＋ Ferien / Feiertag</button>` : ""}</section>
+  <section class="panel"><div class="panel-head"><h2>Sichern</h2></div><div class="filters">
+    <button class="btn" data-act="backup">Backup herunterladen</button>${me.admin ? `<label class="btn" style="cursor:pointer">Backup laden<input type="file" id="jsonIn" accept=".json" hidden></label>${db.auftraege.length ? `<button class="btn danger" data-act="clearAll">Alle Aufträge löschen</button>` : ""}${me.local ? `<button class="btn danger" data-act="reset">Zurücksetzen (Demo)</button>` : ""}` : ""}</div>
+  <p class="hint">${me.local ? "Lokaler Modus: Daten liegen nur in diesem Browser. Mit Firebase sind PC und Handy synchron und die Anmeldung ist aktiv." : "Daten liegen in Firebase und sind auf allen Geräten gleich."}</p></section>`;
+}
+
+/* ---- Import-Logik ---- */
+const COLS = { liefer: 0, memo: 1, memo2: 2, nr: 3, kunde: 4, projekt: 5, strasse: 6, plz: 7, ort: 8, hJ: 9, hK: 10, hL: 11, hM: 12, dispoStatus: 14, dispoGez: 15, pl: 16 };
+const HEAD = { liefer: ["lieferdatum"], memo: ["memo"], nr: ["auftrag"], kunde: ["kunde"], projekt: ["projekt"], strasse: ["strasse"], plz: ["plz"], ort: ["ort"], hJ: ["ele"], hK: ["verr"], hL: ["schweissen"], hM: ["isolieren"], dispoStatus: ["status"], dispoGez: ["gza/gezeichnet", "gza/gezeichn", "gza/gezeichnet pl"], pl: ["pl"] };
+const hex = c => { if (!c) return ""; c = String(c).trim(); let m; if ((m = c.match(/^#?([0-9a-f]{6})$/i))) return m[1].toUpperCase(); if ((m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i))) return (m[1] + m[1] + m[2] + m[2] + m[3] + m[3]).toUpperCase(); if ((m = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i))) return [m[1], m[2], m[3]].map(x => pad((+x).toString(16))).join("").toUpperCase(); return { red: "FF0000", yellow: "FFFF00", white: "FFFFFF" }[c.toLowerCase()] || ""; };
+const rgb = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+const dist = (a, b) => { const x = rgb(a), y = rgb(b); return Math.sqrt((x[0] - y[0]) ** 2 + (x[1] - y[1]) ** 2 + (x[2] - y[2]) ** 2); };
+const isWhite = h => !h || h === "FFFFFF";
+function colorRule(h) {
+  if (!h) return { standortId: "", phase: "" };
+  const best = db.settings.farben.map(f => ({ f, d: dist(f.hex, h) })).sort((a, b) => a.d - b.d)[0];
+  if (best && best.d <= db.settings.toleranz) return { standortId: best.f.standortId || "", phase: best.f.phase || "" };
+  return { standortId: "", phase: "" };
+}
+function parseDate(v, attr) {
+  if (attr && /^\d+(\.\d+)?$/.test(attr)) v = Number(attr);
+  if (v == null || v === "") return "";
+  if (typeof v === "number" && v > 20000 && v < 80000) { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000); return toS(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12)); }
+  const s = String(v).trim(); let m;
+  if ((m = s.match(/(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/))) return m[1] + "-" + pad(+m[2]) + "-" + pad(+m[3]);
+  if ((m = s.match(/(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})\b/))) return (m[3].length === 2 ? "20" + m[3] : m[3]) + "-" + pad(+m[2]) + "-" + pad(+m[1]);
+  const MN = { jan: 1, feb: 2, mär: 3, mar: 3, apr: 4, mai: 5, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, dez: 12, dec: 12 };
+  if ((m = s.match(/(\d{1,2})\.?\s+([a-zäA-ZÄ]{3})[a-zä]*\.?\s+(\d{4})/))) { const mo = MN[m[2].toLowerCase()]; if (mo) return m[3] + "-" + pad(mo) + "-" + pad(+m[1]); }
+  if ((m = s.match(/([a-zA-Z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/))) { const mo = MN[m[1].toLowerCase()]; if (mo) return m[3] + "-" + pad(mo) + "-" + pad(+m[2]); }
+  return "";
+}
+function num(v) { if (v == null || v === "") return { h: 0, leer: true }; if (typeof v === "number") return { h: v }; const s = String(v).trim().toLowerCase().replace(/,/g, ".").replace(/'/g, ""); if (!s) return { h: 0, leer: true }; if (/^(\d*\.\d+|\d+\.?\d*)(\s*\+\s*(\d*\.\d+|\d+\.?\d*))*\s*h?$/.test(s)) return { h: (s.match(/\d*\.\d+|\d+\.?\d*/g) || []).reduce((a, b) => a + parseFloat(b), 0) }; const e = s.match(/^(\d+)\s*x?\s*(ele|elemente)\b/); if (e) return { h: 0, leer: true, ele: +e[1] }; const l = s.match(/^(\d+(?:\.\d+)?)\s+\S/); if (l) return { h: parseFloat(l[1]) }; return { h: 0, leer: true }; }
+function eleCount(t) {
+  const s = String(t || ""); const cand = [];
+  for (const m of s.matchAll(/(\d+(?:\s*\+\s*\d+)*)\s*(?:x\s*)?(?:gis\s*)?ele(?:mente)?\b(\s*tot)?/gi)) { const pre = s.slice(Math.max(0, m.index - 8), m.index); cand.push({ n: (m[1].match(/\d+/g) || []).reduce((a, b) => a + +b, 0), tot: !!m[2] || /tot(al)?\.?\s*$/i.test(pre), i: m.index }); }
+  for (const m of s.matchAll(/\bele\s*x?\s*(\d+)(\s*tot)?/gi)) cand.push({ n: +m[1], tot: !!m[2], i: m.index });
+  if (!cand.length) return 0; cand.sort((a, b) => (a.tot - b.tot) || (a.i - b.i)); return cand[0].n;
+}
+/* Stunden aus Memo C: «20h», «40 Std», «Std: 20» */
+function hoursFromC(t) { const s = String(t || ""); const m = s.match(/(\d+(?:[.,]\d+)?)\s*(?:std\.?|stunden|h)\b/i) || s.match(/(?:std\.?|stunden)\s*[:=]?\s*(\d+(?:[.,]\d+)?)/i); return m ? parseFloat(m[1].replace(",", ".")) : null; }
+function plName(raw) { const s = String(raw || "").trim(); if (!s) return null; const m = s.match(/^(\d+)\s+(.*)$/); const nr = m ? m[1] : ""; const n = (m ? m[2] : s).replace(/\d+/g, " ").replace(/([a-zäöü])([A-ZÄÖÜ])/g, "$1 $2").replace(/\s+/g, " ").trim(); return { nr, name: n || s, raw: s }; }
+/* Spalte O: «PLA. erh. E», «AUS erl. M», «GZA ges. S», «KOR erh.» */
+function readO(o) {
+  const s = String(o || "").trim(); const r = { stO: "", grad: "" }; if (!s || /^[xp]$/i.test(s)) return r;
+  if (/kor\.?\s*erh/i.test(s)) r.stO = "kor"; else if (/gza\.?\s*ges/i.test(s)) r.stO = "gesendet"; else if (/aus\.?\s*erl/i.test(s)) r.stO = "aus"; else if (/pla\.?\s*erh/i.test(s)) r.stO = "pla";
+  const g = s.match(/(?:erh\.?|erl\.?|ges\.?)\s*([EMS])\s*$/i) || s.match(/^([EMS])$/i); if (g) r.grad = g[1].toUpperCase();
+  return r;
+}
+function readTexts(memo, scan, liefer) {
+  const o = { termin: "", gzaBis: "", gesendet: false, gesendetAm: "", erhalten: false, gza: /\bgza\b/i.test(memo + "\n" + scan), gzaAn: "" };
+  if (/\bprov\b\.?|provisorisch/i.test(memo)) o.termin = "prov"; else if (/\bfix\b/i.test(memo)) o.termin = "fix";
+  const all = memo + "\n" + scan; const y0 = liefer ? +liefer.slice(0, 4) : new Date().getFullYear(); let m;
+  const toDate = d => { const p = d.split("."); const y = p[2] ? (p[2].length === 2 ? "20" + p[2] : p[2]) : String(y0); return y + "-" + pad(+p[1]) + "-" + pad(+p[0]); };
+  for (const line of all.split(/\n/)) {
+    if (/gza/i.test(line) && /(gesendet|versendet|verschickt|\bges\.?)/i.test(line) && !/(muss|noch|nicht)\s*(noch\s*)?(ge)?(sendet|senden)/i.test(line)) { o.gesendet = true; const d = line.match(/(?:gesendet|versendet|verschickt|ges\.?)\s*(?:am)?\s*(\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})?)/i); if (d && !o.gesendetAm) o.gesendetAm = toDate(d[1]); }
+    if ((m = line.match(/gza\s*(?:an|für)\s+([^\n|,;]+?)(?:\s+bis\b.*)?$/i)) && !o.gzaAn) o.gzaAn = m[1].trim().slice(0, 40);
+    if (/gza\s*(erhalten|retour|zurück|freigegeben|freigabe\s*erhalten)/i.test(line)) o.erhalten = true;
+    if (!o.gzaBis && (m = line.match(/gza[^\n]{0,20}?\bbis\s*(?:am\s*)?(\d{1,2})\.(\d{1,2})\.?(\d{4}|\d{2}(?!\d))?/i)) && +m[2] >= 1 && +m[2] <= 12) { let y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : y0; let d = y + "-" + pad(+m[2]) + "-" + pad(+m[1]); if (!m[3] && liefer && d > liefer) d = (y - 1) + d.slice(4); o.gzaBis = d; }
+    else if (!o.gzaBis && (m = line.match(/gza\s*(?:bis\s*)?(?:ende\s*)?kw\s*(\d{1,2})/i))) { let y = y0; if (liefer && +m[1] > isoWeek(liefer) + 10) y--; o.gzaBis = addDays(kwMonday(y, +m[1]), 4); }
+  }
+  return o;
+}
+function headerIndex(rows) {
+  for (let i = 0; i < Math.min(60, rows.length); i++) { const r = rows[i].cells.map(c => String(c ?? "").trim().toLowerCase()); if (r.includes("lieferdatum") && r.includes("auftrag")) {
+    const map = {}; Object.entries(HEAD).forEach(([k, names]) => { const j = r.findIndex(x => names.includes(x)); if (j >= 0) map[k] = j; });
+    const m2 = r.findIndex((x, j) => x === "memo" && j !== map.memo); if (m2 >= 0) map.memo2 = m2; return { row: i, map: { ...COLS, ...map } }; } }
+  return { row: -1, map: COLS };
+}
+function startImport(rows, label) {
+  if (!need("import")) return;
+  if (!rows.length) { toast("Keine Zeilen gefunden."); return; }
+  const h = headerIndex(rows); const data = [];
+  // Abschnitte «Lachen» / «Oberentfelden» erkennen, wiederholte Kopfzeilen überspringen
+  let sec = "";
+  rows.slice(Math.max(0, h.row - 2)).forEach((r, i) => {
+    const cells = r.cells.map(c => String(c ?? "").trim()); const filled = cells.filter(Boolean);
+    if (filled.length === 1) { const s = db.standorte.find(x => x.name.toLowerCase() === filled[0].toLowerCase()); if (s) { sec = s.id; return; } }
+    if (cells.map(c => c.toLowerCase()).includes("lieferdatum") && cells.map(c => c.toLowerCase()).includes("auftrag")) return;
+    if (i < 2 && h.row >= 0) return;
+    if (!filled.length) return;
+    data.push({ ...r, sec });
+  });
+  const colors = {}; data.forEach(r => { const k = r.color && !isWhite(r.color) ? r.color : ""; colors[k] = (colors[k] || 0) + 1; });
+  ui.imp = { label, map: h.map, header: h.row >= 0, rows: data, colors, colorMap: {}, sections: [...new Set(data.map(r => r.sec).filter(Boolean))] };
+  Object.keys(colors).forEach(c => ui.imp.colorMap[c] = colorRule(c));
+  render(); setTimeout(() => $("#imp")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+}
+function deriveStatus(p) {
+  if (p.phase === "erledigt") return "erledigt";
+  if (p.phase === "gezeichnet") return "gezeichnet";
+  if (db.settings.autoErledigt && p.liefer < todayS()) return "erledigt";
+  if (p.stO) return p.stO;
+  if (p.erhalten) return "kor";
+  if (p.gesendet) return "gesendet";
+  return "offen";
+}
+function convertAll() {
+  const I = ui.imp, M = I.map; const out = [], weg = []; const seen = new Set(); let ignoriert = 0, doppelt = 0, ohneDatum = 0;
+  I.rows.forEach(r => {
+    const c = r.cells; const g = k => M[k] == null ? "" : c[M[k]];
+    const color = r.color && !isWhite(r.color) ? r.color : ""; const rule = I.colorMap[color] || { standortId: "", phase: "" };
+    const sid = r.sec || rule.standortId; const phase = rule.phase;
+    const liefer = parseDate(g("liefer"), r.attrs?.[M.liefer]); const nr = String(g("nr") ?? "").trim().replace(/\.0$/, "");
+    if (!sid || !phase) { const ex = color && nr && db.auftraege.find(a => a.key && a.nr === nr && a.status !== "erledigt"); if (ex && !weg.some(w => w.a === ex)) weg.push({ a: ex, color }); else ignoriert++; return; }
+    if (!liefer) { ohneDatum++; return; }
+    const memo = String(g("memo") ?? "").replace(/\r/g, "").trim(), memo2 = String(g("memo2") ?? "").replace(/\r/g, "").trim();
+    const J = num(g("hJ")), K = num(g("hK")), Lh = num(g("hL")), Mh = num(g("hM"));
+    const st = String(g("dispoStatus") ?? "").trim(), gez = String(g("dispoGez") ?? "").trim(); const O = readO(st);
+    const scan = [memo2, O.stO || /^[xp]$/i.test(st) ? "" : st, gez, String(g("hJ") ?? "")].join("\n");
+    const tx = readTexts(memo, scan, liefer);
+    const sig = [nr, liefer, memo, memo2, J.h, K.h, Lh.h, Mh.h, st].join("|"); if (seen.has(sig)) { doppelt++; return; } seen.add(sig);
+    const info = [st && !/^[xp]$/i.test(st) && !O.stO ? st : "", gez && !/^(r|x|p|\d[\d\s+]*)$/i.test(gez) ? gez : ""].filter(Boolean).join(" · ");
+    const hC = hoursFromC(memo2);
+    out.push({ nr, liefer, memo, memo2, kunde: String(g("kunde") ?? "").trim(), projekt: String(g("projekt") ?? "").trim().replace(/\s+/g, " "), strasse: String(g("strasse") ?? "").trim(), plz: String(g("plz") ?? "").trim(), ort: String(g("ort") ?? "").trim(),
+      hJ: r1(J.h), hK: r1(K.h), hL: r1(Lh.h), hM: r1(Mh.h), stundenLeer: !(J.h + K.h + Lh.h + Mh.h), zStdMemo: hC, elemente: eleCount(memo2) || J.ele || eleCount(memo), standortId: sid, phase, farbe: color, pl: plName(g("pl")), dispoInfo: info, dispoStatus: st, ...O, ...tx });
+  });
+  const cnt = {}; out.forEach(p => cnt[p.nr] = (cnt[p.nr] || 0) + 1);
+  out.forEach(p => { p.key = cnt[p.nr] > 1 ? p.nr + "|" + (teil({ memo2: p.memo2 }) || p.liefer).slice(0, 40) : p.nr; });
+  const kc = {}; out.forEach(p => { const k0 = p.key; kc[k0] = (kc[k0] || 0) + 1; if (kc[k0] > 1) p.key = k0 + "|" + p.liefer + (kc[k0] > 2 ? "#" + kc[k0] : ""); });
+  out.forEach(p => { p.ex = findExisting(p); p.next = planned(p, p.ex); p.changes = p.ex ? diff(p.ex, p.next) : []; });
+  const ds = out.map(p => p.liefer).sort(); const von = ds[0], bis = ds[ds.length - 1]; const keys = new Set(out.map(p => p.ex?.id).filter(Boolean)); weg.forEach(w => keys.add(w.a.id));
+  const fehlt = von ? db.auftraege.filter(a => a.key && !keys.has(a.id) && a.liefer >= von && a.liefer <= bis && a.status !== "erledigt" && (!I.sections.length || I.sections.includes(a.standortId))) : [];
+  return { out, weg, fehlt, ignoriert, doppelt, ohneDatum, von, bis };
+}
+function planned(p, a) {
+  const n = { key: p.key, nr: p.nr, liefer: p.liefer, memo: p.memo, memo2: p.memo2, kunde: p.kunde, projekt: p.projekt, strasse: p.strasse, plz: p.plz, ort: p.ort, standortId: p.standortId, farbe: p.farbe, phase: p.phase, termin: p.termin, terminManuell: "", gza: p.gza, gzaMemo: p.gzaBis, gzaAn: p.gzaAn, dispoInfo: p.dispoInfo, dispoStatus: p.dispoStatus, zStdMemo: p.zStdMemo, dispoFehlt: false, plRaw: p.pl?.raw || "" };
+  if (!p.stundenLeer) Object.assign(n, { hJ: p.hJ, hK: p.hK, hL: p.hL, hM: p.hM, hManuell: false });
+  else if (!a || !a.hManuell) Object.assign(n, { hJ: 0, hK: 0, hL: 0, hM: 0 });
+  if (p.elemente && !(a && a.eleManuell)) n.elemente = p.elemente;
+  if (p.grad) { n.grad = p.grad; n.komplex = GRAD[p.grad]; }
+  n.status = deriveStatus(p);
+  // Datum GZA gesendet: aus der Tourendispo; sonst bisheriges Datum behalten; neu auf «GZA ges.» gewechselt ohne Datum = heute
+  n.gesendet = p.gesendetAm || (RANK[n.status] >= 3 && a?.gesendet ? a.gesendet : "");
+  if (n.status === "gesendet" && !n.gesendet && a && RANK[a.status] < 3) n.gesendet = todayS();
+  if (p.phase === "gezeichnet" && p.zStdMemo != null) n.istStd = p.zStdMemo;
+  n.plNeu = !a || (p.pl?.raw || "") !== (a.plRaw ?? "");
+  return n;
+}
+function diff(a, n) {
+  const ch = []; const hT = x => (+x.hJ || 0) + (+x.hK || 0) + (+x.hL || 0) + (+x.hM || 0);
+  if (a.liefer !== n.liefer) ch.push("Lieferung " + fmtD(a.liefer) + " → " + fmtD(n.liefer));
+  if ((termin(a) || "") !== (n.termin || "")) ch.push("Termin " + (termin(a) || "–") + " → " + (n.termin || "–"));
+  if ((a.gzaMemo || "") !== (n.gzaMemo || "")) ch.push("GZA bis " + (n.gzaMemo ? fmtD(n.gzaMemo) : "entfernt"));
+  if (a.status !== n.status) ch.push("Planstand " + STATUS_KURZ[a.status] + " → " + STATUS_KURZ[n.status] + (n.status === "gesendet" && n.gesendet ? " (" + fmtD(n.gesendet) + ")" : ""));
+  if (n.grad && (a.grad || "") !== n.grad) ch.push("Schwierigkeit " + (a.grad || "–") + " → " + n.grad);
+  if ("hJ" in n && Math.abs(hT(a) - hT(n)) > 0.05) ch.push("Stunden JKLM " + r1(hT(a)) + " → " + r1(hT(n)));
+  if ((a.zStdMemo ?? null) !== (n.zStdMemo ?? null)) ch.push("Zeichnerstunden C " + (n.zStdMemo ?? "–"));
+  if (n.istStd != null && +a.istStd !== +n.istStd) ch.push("IST-Stunden " + n.istStd);
+  if (n.elemente && +a.elemente !== +n.elemente) ch.push("Elemente " + (a.elemente || 0) + " → " + n.elemente);
+  if (n.plNeu && (a.plRaw ?? "") !== n.plRaw && n.plRaw) ch.push("Zeichner (Q): " + (plName(n.plRaw)?.name || "–"));
+  if ((a.dispoInfo || "") !== (n.dispoInfo || "") && n.dispoInfo) ch.push("Info: " + n.dispoInfo);
+  if (a.standortId !== n.standortId) ch.push("Standort " + (sById(n.standortId)?.name || ""));
+  if (a.dispoFehlt) ch.push("wieder in der Tourendispo");
+  return ch;
+}
+function importView() {
+  const I = ui.imp; const R = convertAll();
+  const cm = Object.entries(I.colors).sort((a, b) => b[1] - a[1]).map(([c, n]) => { const r = I.colorMap[c] || {}; return `<span class="swbig" style="background:${c ? "#" + c : "repeating-linear-gradient(45deg,#fff 0 6px,#eee 6px 12px)"}"></span><span>${c ? "#" + c : "ohne Farbe"} · <b>${n}</b></span><select data-cmap="${c}|standortId"><option value="">${I.sections.length ? "aus Abschnitt" : "– Standort –"}</option>${db.standorte.map(s => `<option value="${s.id}" ${r.standortId === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select><select data-cmap="${c}|phase">${PHASEN.map(p => `<option value="${p[0]}" ${p[0] === (r.phase || "") ? "selected" : ""}>${p[1]}</option>`).join("")}</select><span></span>`; }).join("");
+  const neu = R.out.filter(p => !p.ex), geaendert = R.out.filter(p => p.ex && p.changes.length), gleich = R.out.filter(p => p.ex && !p.changes.length);
+  const prev = R.out.slice().sort((a, b) => a.liefer.localeCompare(b.liefer));
+  const row = (title, txt) => `<tr><td style="white-space:nowrap">${title}</td><td>${txt}</td></tr>`;
+  return `<h3 style="margin-top:16px">${esc(I.label)} · ${I.rows.length} Zeilen ${I.header ? "(Kopfzeile erkannt)" : "(ohne Kopfzeile, Spalten A–Q wie Tourendispo)"}${I.sections.length ? " · Abschnitte: " + I.sections.map(s => esc(sById(s)?.name)).join(", ") : ""}${R.von ? ` · Lieferungen ${fmtD(R.von)} – ${fmtD(R.bis)}` : ""}</h3>
+  <p class="hint" style="margin:0 0 8px">Zeilenfarben: Standort und Stand (wird gespeichert).</p><div class="colormap" style="grid-template-columns:auto auto 1fr 1fr auto;max-width:820px">${cm}</div>
+  <div class="counts" style="margin:16px 0 10px">
+    <div class="count blau"><b>${neu.length}</b><span>neu</span></div><div class="count gelb"><b>${geaendert.length}</b><span>geändert</span></div><div class="count"><b>${gleich.length}</b><span>unverändert</span></div>
+    <div class="count"><b>${R.out.filter(p => p.phase === "gezeichnet").length}</b><span>gezeichnet (gelb)</span></div><div class="count"><b>${R.weg.length}</b><span>Farbe → nicht mehr aktiv</span></div><div class="count ${R.fehlt.length ? "rot" : ""}"><b>${R.fehlt.length}</b><span>nicht mehr in der Datei</span></div></div>
+  ${geaendert.length || R.weg.length || R.fehlt.length ? `<h3>Was sich ändert</h3><div class="scroll-x" style="max-height:300px;overflow:auto"><table class="grid"><tbody>
+    ${geaendert.map(p => row(`<b>${esc(p.nr)}</b> ${esc(p.projekt).slice(0, 40)}`, p.changes.map(esc).join(" · "))).join("")}
+    ${R.weg.map(w => row(`<b>${esc(w.a.nr)}</b> ${esc(objName(w.a)).slice(0, 40)}`, `Zeilenfarbe jetzt <span class="sw" style="background:#${w.color}"></span>#${w.color} → wird erledigt`)).join("")}
+    ${R.fehlt.map(a => row(`<b>${esc(a.nr)}</b> ${esc(objName(a)).slice(0, 40)}`, `<span style="color:var(--bad)">Nicht mehr in der Tourendispo (Lieferung war ${fmtD(a.liefer)}) – bleibt, wird markiert</span>`)).join("")}
+  </tbody></table></div>` : ""}
+  <p class="hint">Nicht übernommen: ${R.ignoriert} (Farbe ohne Standort/Stand)${R.doppelt ? `, ${R.doppelt} doppelte Zeilen` : ""}${R.ohneDatum ? `, ${R.ohneDatum} ohne Lieferdatum` : ""}. Planstand (Spalte O), Termine, Stunden, Schwierigkeit und GZA-Daten kommen immer aus der Tourendispo. Spalte R wird ignoriert.</p>
+  <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Alle ${R.out.length} Zeilen ansehen</summary>
+  <div class="scroll-x" style="max-height:340px;overflow:auto;margin-top:8px"><table class="grid"><thead><tr><th></th><th>Lieferung</th><th>Auftrag</th><th>Projekt</th><th>Standort</th><th class="num">J+K</th><th class="num">L+M</th><th class="num">C Std</th><th>Termin</th><th>GZA bis</th><th>Planstand</th><th>Zeichner (Q)</th></tr></thead><tbody>
+  ${prev.map(p => `<tr><td>${!p.ex ? '<span class="chip gza">neu</span>' : p.changes.length ? '<span class="chip prov">geändert</span>' : ""}</td><td><span class="sw" style="background:#${p.farbe || "fff"}"></span>${fmtD(p.liefer)}</td><td>${esc(p.nr)}</td><td>${esc(p.projekt)}</td><td>${esc(sById(p.standortId)?.name || "")}</td><td class="num">${p.stundenLeer ? (p.zStdMemo != null ? "–" : '<span class="chip bad">fehlt</span>') : r1(p.hJ + p.hK)}</td><td class="num">${p.stundenLeer ? "" : r1(p.hL + p.hM)}</td><td class="num">${p.zStdMemo ?? ""}</td><td>${p.termin === "prov" ? '<span class="chip prov">prov.</span>' : p.termin === "fix" ? "fix" : "–"}</td><td>${p.gzaBis ? "<b>" + fmtD(p.gzaBis) + "</b>" : fmtD(frist(p.liefer, db.settings.gzaAT)) + '<span class="muted">*</span>'}</td><td>${STATUS_KURZ[p.next.status]}${p.grad ? " " + p.grad : ""}</td><td>${esc(p.pl?.name || "–")}</td></tr>`).join("")}
+  </tbody></table></div><p class="hint">* aus Lieferdatum − ${db.settings.gzaAT} AT gerechnet.</p></details>
+  <div class="filters" style="margin-top:14px"><button class="btn primary" data-act="doImport" ${R.out.length || R.weg.length ? "" : "disabled"}>Übernehmen und aktualisieren</button><button class="btn" data-act="cancelImport">Abbrechen</button></div>`;
+}
+function findExisting(p) { return db.auftraege.find(a => a.key && a.key === p.key) || db.auftraege.find(a => a.nr && a.nr === p.nr && !db.auftraege.some(b => b !== a && b.nr === p.nr)); }
+const normName = s => String(s || "").toLowerCase().replace(/[^a-zäöü]/g, "");
+function findZeichner(pl, sid) { if (!pl) return null; let z = db.zeichner.find(x => (pl.nr && x.nr === pl.nr) || x.raw === pl.raw) || db.zeichner.find(x => normName(x.name) === normName(pl.name)); if (!z) { z = { id: uid(), nr: pl.nr, name: pl.name, raw: pl.raw, standortId: sid || db.standorte[0]?.id, pensum: 100, stdTag: db.settings.defaultStdTag, abwesend: [], aktiv: true }; db.zeichner.push(z); } return z; }
+function doImport() {
+  if (!need("import")) return;
+  const R = convertAll(); if (!R.out.length && !R.weg.length) return; let zNeu = db.zeichner.length;
+  if (db.demo) { db.auftraege = []; db.zeichner = []; db.demo = false; zNeu = 0; R.out.forEach(p => { p.ex = null; p.next = planned(p, null); p.changes = []; }); R.fehlt = []; R.weg = []; }
+  Object.entries(ui.imp.colorMap).forEach(([c, r]) => { if (!c) return; db.settings.farben = db.settings.farben.filter(f => f.hex !== c); db.settings.farben.push({ hex: c, standortId: r.standortId || "", phase: r.phase || "" }); });
+  const zs = {}; R.out.forEach(p => { if (!p.pl) return; const o = (zs[p.pl.raw] ||= {}); o[p.standortId] = (o[p.standortId] || 0) + 1; });
+  const zSid = raw => Object.entries(zs[raw] || {}).sort((x, y) => y[1] - x[1])[0]?.[0];
+  const log = { id: uid(), at: new Date().toISOString(), datei: ui.imp.label, von: R.von, bis: R.bis, neu: [], geaendert: [], weg: [], fehlt: [] };
+  R.out.forEach(p => {
+    let a = p.ex; const n = { ...p.next }; const plNeu = n.plNeu; delete n.plNeu;
+    if (!a) { a = blank(); db.auftraege.push(a); log.neu.push({ id: a.id, nr: p.nr, obj: p.projekt }); } else if (p.changes.length) log.geaendert.push({ id: a.id, nr: p.nr, obj: p.projekt, ch: p.changes });
+    Object.assign(a, n);
+    if (plNeu) { const z = findZeichner(p.pl, p.pl ? zSid(p.pl.raw) : p.standortId); a.zeichnerId = z ? z.id : (a.zManuell ? a.zeichnerId : ""); a.zManuell = false; }
+  });
+  R.weg.forEach(w => { w.a.status = "erledigt"; w.a.farbe = w.color; log.weg.push({ id: w.a.id, nr: w.a.nr, obj: objName(w.a) }); });
+  R.fehlt.forEach(a => { a.dispoFehlt = true; log.fehlt.push({ id: a.id, nr: a.nr, obj: objName(a) }); });
+  db.importLog = [log, ...(db.importLog || [])].slice(0, 10);
+  const zc = db.zeichner.length - zNeu;
+  ui.imp = null; save(); Object.assign(ui, { view: "overview", statusF: "aktiv", ampel: "", zeichner: "", standort: "", q: "", gza: "alle" }); render();
+  toast(log.neu.length + " neu, " + log.geaendert.length + " geändert" + (log.weg.length ? ", " + log.weg.length + " erledigt" : "") + (zc > 0 ? ", " + zc + " Zeichner angelegt" : ""));
+}
+function logHtml(log, max = 15) {
+  if (!log) return `<div class="empty">Noch kein Import.</div>`;
+  const it = [...log.geaendert.map(x => ({ ...x, t: "geändert" })), ...log.neu.map(x => ({ ...x, t: "neu" })), ...log.weg.map(x => ({ ...x, t: "erledigt", ch: ["Zeilenfarbe geändert"] })), ...log.fehlt.map(x => ({ ...x, t: "fehlt", ch: ["Nicht mehr in der Tourendispo"] }))];
+  const cls = { neu: "gza", "geändert": "prov", erledigt: "ok", fehlt: "bad" }; const d = new Date(log.at);
+  return `<p class="hint" style="margin:0 0 10px">${esc(log.datei)} · ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${log.neu.length} neu · ${log.geaendert.length} geändert${log.weg.length ? " · " + log.weg.length + " erledigt" : ""}${log.fehlt.length ? " · " + log.fehlt.length + " nicht mehr in der Datei" : ""}</p>
+  ${it.length ? `<table class="grid"><tbody>${it.slice(0, max).map(x => `<tr class="click" data-open="${x.id}"><td style="width:90px"><span class="chip ${cls[x.t]}">${x.t}</span></td><td><b>${esc(x.nr)}</b> ${esc(x.obj || "")}<div class="reason">${esc((x.ch || []).join(" · "))}</div></td></tr>`).join("")}</tbody></table>${it.length > max ? `<p class="hint">… und ${it.length - max} weitere</p>` : ""}` : `<div class="reason">Keine Änderungen.</div>`}`;
+}
+function readFile(f) {
+  if (/\.(xlsx|xlsm|xls)$/i.test(f.name)) {
+    if (typeof XLSX === "undefined") { toast("Excel-Leser nicht geladen (Internet?). Zeilen bitte kopieren und einfügen."); return; }
+    toast("Datei wird gelesen …");
+    f.arrayBuffer().then(buf => {
+      const wb = XLSX.read(buf, { type: "array", cellStyles: true });
+      let best = null, bestN = -1; wb.SheetNames.forEach(n => { const ws = wb.Sheets[n]; if (!ws["!ref"]) return; const r = XLSX.utils.decode_range(ws["!ref"]); if (r.e.r > bestN) { bestN = r.e.r; best = ws; } });
+      const R = XLSX.utils.decode_range(best["!ref"]); const rows = [];
+      for (let r = R.s.r; r <= R.e.r; r++) { const cells = []; let color = ""; for (let c = 0; c <= Math.min(R.e.c, 20); c++) { const cell = best[XLSX.utils.encode_cell({ r, c })]; cells.push(cell ? cell.v : ""); if (!color && c <= 3 && cell && cell.s && cell.s.patternType === "solid" && cell.s.fgColor && cell.s.fgColor.rgb) color = hex(cell.s.fgColor.rgb.slice(-6)); } rows.push({ cells, color }); }
+      startImport(rows, f.name);
+    }).catch(e => toast("Datei konnte nicht gelesen werden: " + e.message));
+  } else f.text().then(txt => startImport(txt.split(/\r?\n/).map(l => ({ cells: l.split(/;|\t/), color: "" })), f.name));
+}
+function parseClipboardHtml(html) {
+  const doc = new DOMParser().parseFromString(html.replace(/<br[^>]*>/gi, "\u2029"), "text/html");
+  const cls = {}; [...doc.querySelectorAll("style")].map(s => s.textContent).join("\n").replace(/\.([\w-]+)\s*\{([^}]*)\}/g, (m, c, b) => { const bg = b.match(/background(?:-color)?\s*:\s*([^;]+)/i); if (bg) cls[c] = bg[1].trim(); });
+  const bgOf = el => { if (!el) return ""; const st = el.getAttribute("style") || ""; const m = st.match(/background(?:-color)?\s*:\s*([^;]+)/i); if (m) return hex(m[1]); if (el.getAttribute("bgcolor")) return hex(el.getAttribute("bgcolor")); for (const c of el.classList) if (cls[c]) return hex(cls[c]); return ""; };
+  return [...doc.querySelectorAll("tr")].map(tr => { const cells = [], attrs = []; let color = bgOf(tr);
+    [...tr.children].forEach((td, i) => { cells.push(td.textContent.replace(/[ \t\r\n\u00a0]+/g, " ").replace(/ ?\u2029 ?/g, "\n").trim()); attrs.push(td.getAttribute("x:num") || ""); const span = +td.getAttribute("colspan") || 1; for (let k = 1; k < span; k++) { cells.push(""); attrs.push(""); } if (i < 3 && !color) color = bgOf(td); });
+    return { cells, attrs, color: isWhite(color) ? "" : color }; });
+}
+
+/* ================= Dialoge ================= */
+let editId = null, mode = "order", absCtx = null;
+function openOrder(id) {
+  mode = "order"; editId = id; const a = id ? db.auftraege.find(x => x.id === id) : blank(); if (!a) return; const ro = !can("auftraege");
+  $("#modalTitle").textContent = id ? objName(a) : "Neuer Auftrag";
+  $("#modalSubtitle").textContent = id ? [a.nr, a.kunde, sById(a.standortId)?.name].filter(Boolean).join(" · ") : "Pflicht: Projekt und Lieferdatum";
+  $("#del").hidden = !id || ro; $("#submit").hidden = ro; $("#error").textContent = "";
+  const n = v => v === null || v === undefined || v === 0 ? "" : v; const imp = !!a.key; const R = ro ? "disabled" : ""; const RI = (ro || imp) ? "readonly" : "";
+  $("#fields").innerHTML = `<div class="chain" id="chain"></div>
+    ${a.memo || a.memo2 || a.dispoInfo || a.dispoStatus ? `<div class="full memo"><b>Tourendispo</b>${a.memo ? "\nMemo B: " + esc(a.memo) : ""}${a.memo2 ? "\nMemo C: " + esc(a.memo2) : ""}${a.dispoStatus ? "\nStatus O: " + esc(a.dispoStatus) : ""}${a.dispoInfo ? "\nInfo: " + esc(a.dispoInfo) : ""}</div>` : ""}
+    <div class="sec">Objekt</div>
+    <label>Auftrag<input name="nr" value="${esc(a.nr)}" ${RI}></label><label>Projekt / Objekt<input name="projekt" value="${esc(a.projekt)}" required ${RI}></label>
+    <label>Kunde<input name="kunde" value="${esc(a.kunde)}" ${RI}></label><label>Strasse<input name="strasse" value="${esc(a.strasse)}" ${RI}></label>
+    <label>PLZ<input name="plz" value="${esc(a.plz)}" inputmode="numeric" ${RI}></label><label>Ort<input name="ort" value="${esc(a.ort)}" ${RI}></label>
+    <div class="sec">Termine ${imp ? '<span style="text-transform:none;font-weight:500">· aus der Tourendispo</span>' : ""}</div>
+    <label>Lieferdatum<input name="liefer" type="date" value="${a.liefer}" ${RI}></label>
+    <label>Termin<select name="termin" ${imp || ro ? "disabled" : ""}><option value="" ${!termin(a) ? "selected" : ""}>keine Angabe</option><option value="fix" ${termin(a) === "fix" ? "selected" : ""}>fix</option><option value="prov" ${termin(a) === "prov" ? "selected" : ""}>provisorisch</option></select></label>
+    <label>GZA bis von Hand (leer = automatisch)<input name="gzaManuell" type="date" value="${a.gzaManuell || ""}" ${R}></label>
+    <label>GZA gesendet am<input name="gesendet" type="date" value="${a.gesendet || ""}" ${RI}></label>
+    <div class="sec">Stunden</div>
+    <div class="four"><label>J · ELE<input name="hJ" type="number" inputmode="decimal" min="0" step="0.5" value="${n(a.hJ)}" ${R}></label><label>K · VerR<input name="hK" type="number" inputmode="decimal" min="0" step="0.5" value="${n(a.hK)}" ${R}></label><label>L · Schweissen<input name="hL" type="number" inputmode="decimal" min="0" step="0.5" value="${n(a.hL)}" ${R}></label><label>M · Isolieren<input name="hM" type="number" inputmode="decimal" min="0" step="0.5" value="${n(a.hM)}" ${R}></label></div>
+    <label>Schwierigkeit${a.grad ? " (O: " + a.grad + ")" : ""}<select name="komplex" ${imp && a.grad || ro ? "disabled" : ""}>${KOMPLEX.map(k => `<option value="${k[0]}" ${k[0] === (a.komplex || "durchschnitt") ? "selected" : ""}>${k[1]} × ${db.settings.faktoren[k[0]]}</option>`).join("")}</select></label>
+    <label>Zeichenstunden von Hand (leer = ${has(a.zStdMemo) ? "Memo C: " + a.zStdMemo + " h" : "Faktor"})<input name="zStdOverride" type="number" inputmode="decimal" min="0" step="0.5" value="${a.zStdOverride ?? ""}" ${R}></label>
+    <label>Elemente<input name="elemente" type="number" inputmode="numeric" min="0" value="${n(a.elemente)}" ${R}></label>
+    <label>IST-Zeichnerstunden${a.phase === "gezeichnet" ? " (aus Spalte C)" : ""}<input name="istStd" type="number" inputmode="decimal" min="0" step="0.5" value="${a.istStd ?? ""}" ${R}></label>
+    <div class="sec">Zuteilung</div>
+    <label>Standort<select name="standortId" ${R}>${db.standorte.map(s => `<option value="${s.id}" ${s.id === a.standortId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
+    <label>Zeichner${zSelect(a, "name=zeichnerId data-x")}</label>
+    <label>Planstand${imp ? ` <span class="reason" style="font-weight:400">(Spalte O)</span><input value="${esc(statusName(a.status))}" readonly><input type="hidden" name="status" value="${a.status}">` : `<select name="status" ${R}>${STATUS.map(s => `<option value="${s[0]}" ${s[0] === a.status ? "selected" : ""}>${s[1]}</option>`).join("")}</select>`}</label>
+    <label>Zeichnungsstart geplant (leer = spätestmöglich)<input name="startOverride" type="date" value="${a.startOverride || ""}" ${R}></label>
+    <label class="full">Eigene Notiz<textarea name="notiz" style="min-height:60px;font-family:inherit" ${R}>${esc(a.notiz)}</textarea></label>`;
+  updateChain(); $("#submit").textContent = "Speichern"; $("#dialog").showModal();
+}
+function formObj() {
+  const f = $("#form"); const g = n => f.elements[n]?.value ?? ""; const n = v => v === "" ? null : Number(v);
+  return { nr: g("nr").trim(), projekt: g("projekt").trim(), kunde: g("kunde").trim(), strasse: g("strasse").trim(), plz: g("plz").trim(), ort: g("ort").trim(), standortId: g("standortId"), liefer: g("liefer"), terminSel: f.elements.termin?.disabled ? null : g("termin"), gzaManuell: g("gzaManuell"), hJ: +g("hJ") || 0, hK: +g("hK") || 0, hL: +g("hL") || 0, hM: +g("hM") || 0, komplex: f.elements.komplex?.disabled ? null : g("komplex"), zStdOverride: n(g("zStdOverride")), zeichnerId: g("zeichnerId"), status: g("status"), elemente: +g("elemente") || 0, gesendet: g("gesendet"), startOverride: g("startOverride"), istStd: n(g("istStd")), notiz: g("notiz") };
+}
+function merged() { const o = formObj(); const orig = editId ? db.auftraege.find(a => a.id === editId) : blank(); const m = { ...orig, ...o }; delete m._c; delete m.terminSel; if (o.komplex == null) m.komplex = orig.komplex; if (o.terminSel != null) { m.terminManuell = o.terminSel !== (orig.termin || "") ? o.terminSel : ""; if (!m.terminManuell) m.termin = orig.termin || o.terminSel; } return m; }
+function updateChain() {
+  if (mode !== "order") return; const m = merged(); const c = calc(m); const k = check(m);
+  if (!c.ok) { $("#chain").innerHTML = `<div>Lieferdatum eingeben, dann rechnet das Tool die Termine.</div>`; return; }
+  $("#chain").innerHTML = `<div>Zeichnen ab<b>${fmtD(c.start)}</b>${c.dauer} AT</div><div class="key">${c.dlLabel}<b>${fmtD(c.deadline)}</b>${a_q(c, m)}</div><div>Prod.-Start spät.<b>${fmtD(c.prodStart)}</b>Lieferung − ${db.settings.prodAT} AT</div><div>Lieferung<b>${fmtD(m.liefer)}</b>${termin(m) === "prov" ? "prov. · fixieren bis " + fmtD(c.provWarn) : termin(m) === "fix" ? "Termin fix" : "–"}</div><div>Zeichner<b>${stundenFehlen(m) ? "–" : fmtH(c.zStd)}</b>${esc(zFormel(m))}</div><div>Total JKLM<b>${fmtH(hTot(m))}</b>J+K ${r1(hJK(m))} · L+M ${r1(hLM(m))}</div><div class="msgs"><span class="dot ${k.lvl}"></span> ${esc(k.msgs.map(x => x.m).join(" · "))}</div>`;
+}
+const a_q = (c, m) => m.status === "kor" ? "Korrex erhalten → Produktionspläne" : esc(c.quelle);
+function openAbs(zid, absId) {
+  if (!need("zeichner")) return;
+  mode = "abs"; const z = zById(zid); const x = absId ? z.abwesend.find(v => v.id === absId) : { typ: "ferien", von: todayS(), bis: todayS(), anteil: 100, notiz: "" }; absCtx = { zid, absId };
+  $("#modalTitle").textContent = absId ? "Abwesenheit bearbeiten" : "Abwesenheit eintragen"; $("#modalSubtitle").textContent = z.name + " · " + pens(z);
+  $("#del").hidden = !absId; $("#submit").hidden = false; $("#error").textContent = "";
+  $("#fields").innerHTML = `<label class="full">Art<select name="typ">${ABS.map(t => `<option value="${t[0]}" ${t[0] === x.typ ? "selected" : ""}>${t[1]}</option>`).join("")}</select></label>
+    <label>Von<input type="date" name="von" value="${x.von}" required></label><label>Bis<input type="date" name="bis" value="${x.bis}" required></label>
+    <label>Anteil abwesend %<input type="number" name="anteil" inputmode="numeric" min="1" max="100" step="1" value="${x.anteil}"></label><span class="hint" style="align-self:end">100 % = ganzer Tag. Bei 500 %-Pensum z.B. 20 % = 1 von 5 Personen fehlt.</span>
+    <label class="full">Notiz<input name="notiz" value="${esc(x.notiz || "")}"></label>`;
+  $("#submit").textContent = "Speichern"; $("#dialog").showModal();
+}
+function saveForm(e) {
+  e.preventDefault();
+  if (mode === "abs") {
+    const f = $("#form").elements; const von = f.von.value, bis = f.bis.value; if (!von || !bis) return ($("#error").textContent = "Von und Bis angeben."); if (bis < von) return ($("#error").textContent = "Bis liegt vor Von.");
+    const z = zById(absCtx.zid); const x = { id: absCtx.absId || uid(), typ: f.typ.value, von, bis, anteil: Math.min(100, Math.max(1, +f.anteil.value || 100)), notiz: f.notiz.value.trim() };
+    z.abwesend = (z.abwesend || []).filter(v => v.id !== x.id).concat(x); save(); $("#dialog").close(); render(); return toast(absT(x.typ)[1] + " für " + z.name + " gespeichert");
+  }
+  if (!need("auftraege")) return;
+  const o = formObj();
+  if (!o.projekt) return ($("#error").textContent = "Projekt fehlt.");
+  if (!o.liefer) return ($("#error").textContent = "Lieferdatum fehlt. Ohne Datum gibt es keine Termine.");
+  const orig = editId ? db.auftraege.find(a => a.id === editId) : null; const a = orig || blank(); const m = merged();
+  if (orig && [o.hJ - orig.hJ, o.hK - orig.hK, o.hL - (orig.hL || 0), o.hM - (orig.hM || 0)].some(Boolean)) m.hManuell = true;
+  if (orig && o.zeichnerId !== orig.zeichnerId) m.zManuell = true;
+  if (orig && o.elemente !== Number(orig.elemente)) m.eleManuell = true;
+  if (o.status === "gesendet" && !o.gesendet) m.gesendet = todayS();
+  Object.assign(a, m); if (!orig) { a.key = ""; db.auftraege.push(a); }
+  save(); $("#dialog").close(); render(); toast(orig ? "Gespeichert" : "Auftrag angelegt");
+}
+
+/* ================= Events ================= */
+function download(name, text, type) { const b = new Blob([text], { type }); const u = URL.createObjectURL(b); const l = document.createElement("a"); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
+let toastT; function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
+function go(view) { ui.view = view; $("#more").hidden = true; render(); $("#content").scrollTop = 0; }
+document.addEventListener("submit", e => { if (e.target.id === "gateForm") { e.preventDefault(); gateSubmit(e.target); } });
+document.addEventListener("click", e => {
+  const gl = e.target.closest("[data-gate]");
+  if (gl) { e.preventDefault(); const g = gl.dataset.gate; if (g === "logout") FB.AU.signOut(FB.auth); else if (g === "reload") location.reload(); else if (g === "resend") FB.AU.sendEmailVerification(FB.auth.currentUser).then(() => gate("verify", FB.auth.currentUser.email, "Mail wurde erneut gesendet.")); else gate(g, $("#gate [name=email]")?.value || ""); return; }
+  if (e.target.id === "more") { $("#more").hidden = true; return; }
+  const el = e.target.closest("[data-view],[data-gza],[data-open],[data-act],[data-goto],[data-evz],[data-delz],[data-dels],[data-delhol],[data-delfarbe],[data-addabs],[data-abs],[data-pl],[data-calmode],[data-calnav],[data-calday],[data-ustat],[data-udel]");
+  if (!el) return; if (e.target.closest("[data-stop]") && !el.closest("[data-stop]")) return;
+  const d = el.dataset;
+  if (d.view) { e.preventDefault(); return go(d.view); }
+  if (d.gza) { ui.gza = d.gza; return render(); }
+  if (d.pl !== undefined) { ui.planOff = d.pl === "0" ? 0 : ui.planOff + +d.pl; return render(); }
+  if (d.calmode) { ui.calMode = d.calmode; return render(); }
+  if (d.calnav !== undefined) { const n = +d.calnav; if (!n) ui.calDate = todayS(); else if (ui.calMode === "monat") { const x = toD(ui.calDate || todayS()); ui.calDate = toS(new Date(x.getFullYear(), x.getMonth() + n, 1, 12)); } else ui.calDate = addDays(ui.calDate || todayS(), n * (ui.calMode === "woche" && !isMobile() ? 7 : 1)); return render(); }
+  if (d.open) return openOrder(d.open);
+  if (d.calday) { ui.calDate = d.calday; if (!isMobile()) ui.calMode = "tag"; return render(); }
+  if (d.addabs) return openAbs(d.addabs);
+  if (d.abs) { const [z, x] = d.abs.split("|"); return openAbs(z, x); }
+  if (d.goto) { const [v, f] = d.goto.split("|"); ui.ampel = f; if (v === "prio") ui.statusF = "aktiv"; return go(v); }
+  if (d.evz) { ui.evZ = d.evz; return go("eval"); }
+  if (d.ustat) { const [u, s] = d.ustat.split("|"); return userUpdate(u, (r, x) => { if (s === "aktiv" && !x.rechte) Object.assign(r, JSON.parse(JSON.stringify(PRESETS.zeichner))); return { status: s }; }); }
+  if (d.udel) { if (!confirm("Benutzer löschen? Das Konto muss zusätzlich in der Firebase-Konsole entfernt werden.")) return; FB.F.deleteDoc(FB.F.doc(FB.fs, "users", d.udel)).then(() => toast("Gelöscht")); return; }
+  if (d.delz) { if (!need("zeichner")) return; const z = zById(d.delz); if (!confirm(z.name + " entfernen? Zugeteilte Aufträge werden wieder offen.")) return; db.zeichner = db.zeichner.filter(x => x.id !== z.id); db.auftraege.forEach(a => { if (a.zeichnerId === z.id) a.zeichnerId = ""; }); save(); return render(); }
+  if (d.dels) { if (!need("einstellungen")) return; if (db.zeichner.some(z => z.standortId === d.dels) || db.auftraege.some(a => a.standortId === d.dels)) return toast("Standort hat noch Zeichner oder Aufträge."); db.standorte = db.standorte.filter(s => s.id !== d.dels); save(); return render(); }
+  if (d.delhol) { if (!need("einstellungen")) return; db.settings.holidays.splice(+d.delhol, 1); save(); return render(); }
+  if (d.delfarbe) { if (!need("einstellungen")) return; db.settings.farben.splice(+d.delfarbe, 1); save(); return render(); }
+  const C = () => counts();
+  switch (d.act) {
+    case "more": $("#more").hidden = false; break;
+    case "logout": if (FB) FB.AU.signOut(FB.auth); break;
+    case "doImport": doImport(); break;
+    case "cancelImport": ui.imp = null; render(); break;
+    case "showAll": Object.assign(ui, { statusF: "", ampel: "", zeichner: "", standort: "", q: "", gza: "alle" }); render(); break;
+    case "addZ": if (!need("zeichner")) break; db.zeichner.push({ id: uid(), nr: "", name: "Neuer Zeichner", raw: "", standortId: db.standorte[0]?.id, pensum: 100, stdTag: db.settings.defaultStdTag, abwesend: [], aktiv: true }); save(); render(); break;
+    case "addS": if (!need("einstellungen")) break; db.standorte.push({ id: uid(), name: "Neuer Standort", farbe: "#9FC5E8", prodKap: 200 }); save(); render(); break;
+    case "addHol": if (!need("einstellungen")) break; db.settings.holidays.push({ name: "Feiertag", von: todayS(), bis: todayS() }); save(); render(); break;
+    case "backup": download("pe-planungszentrale-" + todayS() + ".json", JSON.stringify(db, (k, v) => k === "_c" ? undefined : v, 1), "application/json"); break;
+    case "clearAll": if (confirm("Alle Aufträge löschen? Zeichner und Einstellungen bleiben.")) { db.auftraege = []; db.demo = false; save(); render(); } break;
+    case "reset": if (confirm("Alles löschen und Demo laden?")) { db = demo(); migrate(); save(); render(); } break;
+    case "exportAll": exportExcel(); break;
+    case "exportOne": exportExcel(ui.evZ); break;
+    case "verkaufXlsx": exportVerkauf(); break;
+    case "pdfVerkauf": { const R = verkaufData(); printTable("Auslastung für den Verkauf", "Zeichner und Produktion je Standort", ["Standort", "Zeichner ausgelastet bis", "Offene Zeichenstd.", "ELE (Zeichner)", "Produktion ausgelastet bis", "Std. JKLM", "ELE (Prod.)", "Lieferungen", "Letzte Lieferung", "Ohne Stunden"], R.map(r => [r.s.name, chDate(r.zBis) || "frei", r1(r.zh), r.zele, chDate(r.pBis) || "frei", r1(r.ph), r.pele, r.nProd, chDate(r.letzte), r.ohneStd])); break; }
+    case "pdfPrio": printTable("Prioliste", `Sortiert nach ${SORTS.find(s => s[0] === ui.sort)[1]}`, PDF_HEAD, prioFiltered(C()).map(pdfRow)); break;
+    case "pdfAus": printTable("Ausmass koordinieren – PLA erhalten", `Sortiert nach ${SORTS.find(s => s[0] === ui.ausSort)[1]}`, PDF_HEAD, ausList().map(pdfRow)); break;
+    case "kReset": ui.kq = {}; render(); break;
+    case "kApply": { if (!need("auftraege")) break; const id = $("#kTarget").value; if (!id) return toast("Zuerst einen Auftrag wählen."); const R = kalkCalc(); if (!(R.monteure + R.verrohrung) && !R.zeichnen) return toast("Noch keine Mengen erfasst.");
+      const a = db.auftraege.find(x => x.id === id); Object.assign(a, { hJ: r1(R.monteure), hK: 0, hL: r1(R.verrohrung), hM: 0, hManuell: true }); if (R.zeichnen > 0) a.zStdOverride = r1(R.zeichnen);
+      save(); ui.kTarget = id; render(); toast(a.nr + ": " + fmtH(R.monteure + R.verrohrung) + " übernommen → " + fmtH(zStd(a)) + " Zeichner"); break; }
+  }
+});
+document.addEventListener("change", e => {
+  const t = e.target, d = t.dataset;
+  if (d.assign !== undefined) { if (!need("auftraege")) return render(); const a = db.auftraege.find(x => x.id === d.assign); a.zeichnerId = t.value; a.zManuell = true; save(); render(); return toast(objName(a) + " → " + (zName(t.value) || "kein Zeichner")); }
+  if (d.setstatus) { if (!need("auftraege")) return; const a = db.auftraege.find(x => x.id === d.setstatus); a.status = t.value; save(); return render(); }
+  if (d.cmap !== undefined) { const [c, k] = d.cmap.split("|"); (ui.imp.colorMap[c] ||= { standortId: "", phase: "" })[k] = t.value; return render(); }
+  if (d.farbe) { if (!need("einstellungen")) return; const [i, k] = d.farbe.split("|"); db.settings.farben[+i][k] = t.value; save(); return render(); }
+  if (d.setb) { if (!need("einstellungen")) return; db.settings[d.setb] = t.checked; save(); return render(); }
+  if (d.fak) { if (!need("einstellungen")) return; const v = Number(t.value); if (v >= 0) db.settings.faktoren[d.fak] = v; save(); return render(); }
+  if (d.set) { if (!need("einstellungen")) return; const v = Number(t.value); if (v >= 0) db.settings[d.set] = d.set === "horizon" ? Math.min(26, Math.max(4, Math.round(v))) : v; save(); return render(); }
+  if (d.hol) { if (!need("einstellungen")) return; const [i, k] = d.hol.split("|"); db.settings.holidays[+i][k] = t.value; save(); return render(); }
+  if (d.z) { if (!need("zeichner")) return; const [id, k] = d.z.split("|"); const z = zById(id); if (k === "aktiv") z.aktiv = t.checked; else if (k === "pensum" || k === "stdTag") z[k] = Math.max(0, Number(t.value) || 0); else z[k] = t.value; save(); return render(); }
+  if (d.s) { if (!need("einstellungen")) return; const [id, k] = d.s.split("|"); sById(id)[k] = k === "prodKap" ? Math.max(0, +t.value || 0) : t.value; save(); return render(); }
+  if (d.krate || d.kname) { if (!need("einstellungen")) return; const [s, i] = (d.krate || d.kname).split("|"); db.settings.kalk[s].items[+i][d.krate ? 1 : 0] = d.krate ? Number(t.value) || 0 : t.value; if (d.kname) db.settings.kalk[s].items[+i][2] = 1; save(); return kalkLive(); }
+  if (d.kcns) { const [s, i] = d.kcns.split("|"); (ui.kq[s] ||= {})["cns" + i] = t.checked; return kalkLive(); }
+  if (d.caltype) { ui.calTypes[d.caltype] = t.checked; return render(); }
+  if (d.caldone !== undefined) { ui.calDone = t.checked; return render(); }
+  if (d.uview || d.uedit) { const [u, k] = (d.uview || d.uedit).split("|"); const key = d.uview ? "views" : "edit"; return userUpdate(u, r => { (r[key] ||= {})[k] = t.checked; }); }
+  if (d.unur) return userUpdate(d.unur, r => { r.nurEigene = t.checked; });
+  if (d.uz !== undefined) return userUpdate(d.uz, r => { r.zeichnerId = t.value; });
+  if (d.upreset) { const p = PRESETS[t.value]; if (!p) return; return userUpdate(d.upreset, r => { const z = r.zeichnerId; Object.keys(r).forEach(k => delete r[k]); Object.assign(r, JSON.parse(JSON.stringify(p)), { zeichnerId: z || "" }); delete r.name; }); }
+  const map = { fStatus: "statusF", fStandort: "standort", fZeichner: "zeichner", fAmpel: "ampel", fSort: "sort", fAusSort: "ausSort", evZ: "evZ", evP: "evPeriod", evVon: "evVon", evBis: "evBis" };
+  if (map[t.id]) { ui[map[t.id]] = t.value; return render(); }
+  if (t.id === "kTarget") { ui.kTarget = t.value; return; }
+  if (t.id === "file" && t.files[0]) return readFile(t.files[0]);
+  if (t.id === "jsonIn" && t.files[0]) { t.files[0].text().then(x => { try { const d2 = JSON.parse(x); if (d2.v !== 2) throw 0; db = d2; migrate(); save(); render(); toast("Backup geladen"); } catch (_) { toast("Datei ist kein gültiges Backup."); } }); return; }
+  if (t.closest("#form")) updateChain();
+});
+document.addEventListener("input", e => {
+  const t = e.target, d = t.dataset;
+  if (t.id === "q") { ui.q = t.value; const p = t.selectionStart; render(); const q = $("#q"); q.focus(); q.setSelectionRange(p, p); return; }
+  if (d.kq) { const [s, i] = d.kq.split("|"); (ui.kq[s] ||= {})[i] = t.value; return kalkLive(); }
+  if (["nkA", "nkB", "nkObj"].includes(t.id)) { ui[t.id] = t.id === "nkObj" ? t.value : Number(t.value) || null; $("#nkF").textContent = ui.nkA && ui.nkB ? Math.round(ui.nkA / ui.nkB * 1000) / 1000 : "–"; return; }
+  if (t.closest("#form") && ["hJ", "hK", "hL", "hM", "zStdOverride"].includes(t.name)) updateChain();
+});
+function kalkLive() { const K = db.settings.kalk; const q = ui.kq; const R = kalkCalc(); for (const s in K) { K[s].items.forEach((it, i) => { const el = document.querySelector(`[data-ksum="${s}|${i}"]`); if (el) el.textContent = Math.round((Number((q[s] || {})[i]) || 0) * Number(it[1]) * (/pe-x/i.test(it[0]) && (q[s] || {})["cns" + i] ? 1.5 : 1) * 100) / 100; }); const tt = document.querySelector(`[data-ktot="${s}"]`); if (tt) tt.textContent = R[s] + " Std."; } $("#kResult").innerHTML = kalkResult(R); }
+document.addEventListener("paste", e => {
+  if (e.target.id !== "paste") return;
+  const html = e.clipboardData.getData("text/html"); const text = e.clipboardData.getData("text/plain");
+  e.preventDefault(); e.target.value = text.slice(0, 2000) + (text.length > 2000 ? "\n…" : "");
+  let rows = html && /<tr/i.test(html) ? parseClipboardHtml(html) : [];
+  if (!rows.length) rows = parseTsv(text).map(cells => ({ cells, color: "" }));
+  startImport(rows, "Eingefügte Zeilen" + (html ? "" : " (ohne Farben)"));
+});
+function parseTsv(text) { const rows = []; let row = [], cur = "", q = false; for (let i = 0; i < text.length; i++) { const ch = text[i]; if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else if (ch === '"' && cur === "") q = true; else if (ch === "\t") { row.push(cur); cur = ""; } else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cur); rows.push(row); row = []; cur = ""; } else cur += ch; } if (cur !== "" || row.length) { row.push(cur); rows.push(row); } return rows; }
+$("#form").addEventListener("submit", saveForm);
+$("#close").onclick = $("#cancel").onclick = () => $("#dialog").close();
+$("#del").onclick = () => {
+  if (mode === "abs") { const z = zById(absCtx.zid); z.abwesend = z.abwesend.filter(v => v.id !== absCtx.absId); save(); $("#dialog").close(); render(); return; }
+  if (!need("auftraege")) return; const a = db.auftraege.find(x => x.id === editId); if (a && confirm("Auftrag " + (a.nr || objName(a)) + " löschen?")) { db.auftraege = db.auftraege.filter(x => x !== a); save(); $("#dialog").close(); render(); }
+};
+$("#new").onclick = () => need("auftraege") && openOrder(null);
+let lastMobile = isMobile(); window.addEventListener("resize", () => { if (isMobile() !== lastMobile) { lastMobile = isMobile(); if (!$("#dialog").open && db) render(); } });
+window.addEventListener("afterprint", () => { $("#print").innerHTML = ""; });
+
+/* ================= Start ================= */
+if (FIREBASE_CONFIG) {
+  db = { v: 2, settings: defaults(), standorte: DEFAULT_STANDORTE(), zeichner: [], auftraege: [], importLog: [] };
+  gate("login"); $("#gate").innerHTML = `<div class="gate"><div class="brand"><span class="logo">PE</span><div>Planungszentrale</div></div><div class="msg">Wird geladen …</div></div>`;
+  fbStart().catch(e => { console.error(e); $("#gate").innerHTML = `<div class="gate"><h2>Verbindung fehlgeschlagen</h2><div class="msg err">${esc(e.message)}</div></div>`; });
+} else { loadLocal(); render(); }
+</script>
+</body>
+</html>
