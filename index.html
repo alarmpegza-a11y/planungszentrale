@@ -502,10 +502,12 @@ async function fbStart() {
   const [A, AU, F] = await Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]);
   const app = A.initializeApp(FIREBASE_CONFIG); const auth = AU.getAuth(app); const fs = F.getFirestore(app);
   FB = { app, auth, fs, AU, F, unsub: [] };
-  AU.onAuthStateChanged(auth, async user => {
+  AU.onAuthStateChanged(auth, user => handleAuth(user).catch(e => { console.error(e); FB.unsub.forEach(u => u()); FB.unsub = []; gate("login", user?.email || "", "Anmeldung fehlgeschlagen: " + (e.code || e.message), true); }));
+  async function handleAuth(user) {
     FB.unsub.forEach(u => u()); FB.unsub = [];
     if (!user) return gate("login");
     if (!user.emailVerified) return gate("verify", user.email);
+    await user.getIdToken(true); // frisches Token, damit die Regeln email_verified sehen
     const email = (user.email || "").toLowerCase(); const ref = F.doc(fs, "users", user.uid);
     let snap = await F.getDoc(ref);
     if (!snap.exists()) { await F.setDoc(ref, email === ADMIN_EMAIL ? { email, status: "aktiv", erstellt: new Date().toISOString(), rechte: PRESETS.planung } : { email, status: "wartet", erstellt: new Date().toISOString() }); snap = await F.getDoc(ref); }
@@ -513,7 +515,7 @@ async function fbStart() {
     me = { uid: user.uid, email, admin: email === ADMIN_EMAIL, local: false, status: u.status, rechte: u.rechte || { views: {}, edit: {} } };
     if (!me.admin && u.status !== "aktiv") return gate(u.status === "gesperrt" ? "blocked" : "pending", email);
     $("#gate").hidden = true; fbSubscribe();
-  });
+  }
 }
 function fbSubscribe() {
   const { fs, F } = FB; fbReady = {}; db = { v: 2, settings: defaults(), standorte: DEFAULT_STANDORTE(), zeichner: [], auftraege: [], importLog: [] }; lastSaved = new Map();
