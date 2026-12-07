@@ -503,7 +503,7 @@ function docsOf() {
   (db.nachrichten || []).forEach(n => m.set("nachrichten/" + n.id, JSON.stringify(strip(n))));
   return m;
 }
-const writable = path => { const c = path.split("/")[0]; return c === "app" ? can("einstellungen") || can("import") : c === "zeichner" ? can("zeichner") || can("import") : c === "auftraege" ? can("auftraege") || can("import") : c === "logs" ? can("import") : c === "nachrichten" ? !!me.uid : false; };
+const writable = path => { const c = path.split("/")[0]; return c === "app" ? can("einstellungen") || can("import") : c === "zeichner" ? can("zeichner") || can("import") : c === "auftraege" ? can("auftraege") || can("import") : c === "logs" ? can("import") : c === "nachrichten" ? !!me.uid && (db.nachrichten || []).some(n => "nachrichten/" + n.id === path && n.vonUid === me.uid) : false; };
 async function fbPersist() {
   const { fs, F } = FB; const now = docsOf(); const ops = [];
   now.forEach((json, path) => { if (lastSaved.get(path) !== json && writable(path)) ops.push(["set", path, json]); });
@@ -575,7 +575,7 @@ function gate(mode, email = "", msg = "", err = false) {
   } else {
     const txt = { verify: "Bitte öffne die NEUESTE Bestätigungs-Mail und klicke den Link einmal. Ältere Mails/Links sind ungültig. Diese Seite prüft automatisch alle paar Sekunden und lässt dich danach hinein.", pending: "Dein Konto ist erstellt und wartet auf die Freigabe durch Ramon Felber. Du bekommst Zugriff, sobald er dich freigibt.", blocked: "Dein Zugang ist gesperrt. Bitte melde dich bei Ramon Felber." }[mode];
     G.innerHTML = `<div class="gate">${head}<h2>${mode === "verify" ? "E-Mail bestätigen" : mode === "pending" ? "Freigabe ausstehend" : "Gesperrt"}</h2><p class="muted">${esc(email)}</p><div class="msg">${txt}</div>${m}
-      ${mode === "verify" ? `<button class="btn" data-gate="resend">Bestätigungs-Mail erneut senden</button>` : ""}${mode === "pending" || mode === "verify" ?`<button class="btn" data-gate="reload">Erneut prüfen</button>` : ""}<button class="btn ghost" data-gate="logout">Abmelden</button></div>`;
+      ${mode === "verify" ? `<button class="btn" data-gate="resend">Bestätigungs-Mail erneut senden</button>` : ""}${mode === "pending" || mode === "verify" ? `<button class="btn" data-gate="reload">Erneut prüfen</button>` : ""}<button class="btn ghost" data-gate="logout">Abmelden</button></div>`;
     if (mode === "verify") window._vPoll = setInterval(() => { const u = FB?.auth?.currentUser; if (u) u.reload().then(() => { if (u.emailVerified) { clearInterval(window._vPoll); location.reload(); } }).catch(() => {}); }, 5000);
   }
 }
@@ -756,7 +756,7 @@ function cardHtml({ a, c, k }) {
     <div class="main" style="min-width:0"><div class="ttl">${s ? `<span class="sw" style="background:${esc(s.farbe)}" title="${esc(s.name)}"></span>` : ""}${esc(objName(a))}</div>
       <div class="sub">${teil(a) ? `<b style="color:var(--ink-2)">${esc(teil(a))}</b> · ` : ""}${esc(a.nr)} · ${esc(a.kunde)}${a.ort ? " · " + esc(a.ort) : ""}</div>
       <div class="dates"><span>Lieferung <b>${fmtDW(a.liefer)}</b></span><span>Prod.-Start spät. <b>${fmtDW(c.prodStart)}</b></span><span>GZA bis <b>${fmtD(c.gza)}</b></span></div>
-      <div>${chips(a)}<button class="btn small" data-share="${a.id}" style="margin-top:4px">Teilen</button></div><div class="msg ${k.lvl}">${esc(k.txt)}</div></div>
+      <div>${chips(a)}${isMgr() ? `<button class="btn small" data-share="${a.id}" style="margin-top:4px">Teilen</button>` : ""}</div><div class="msg ${k.lvl}">${esc(k.txt)}</div></div>
     <div class="hours">${stundenFehlen(a) ? '<span class="chip bad">Stunden erfassen!</span>' : `<span class="lab">Zeichner</span><b>${fmtH(c.zStd)}</b><div class="reason">${esc(zFormel(a))}</div><div class="reason">Total JKLM ${fmtH(hTot(a))}${has(a.istStd) ? " · IST " + fmtH(a.istStd) : ""}</div>`}</div>
     <div class="stack zst" data-stop><div><span class="lab">Zeichner</span>${zSelect(a)}</div><div><span class="lab">Planstand (O)</span>${statusChip(a)}</div></div></div>`;
 }
@@ -818,14 +818,27 @@ function ausDone() { return visible().filter(a => a.status === "pla" && a.ausEnt
 /* ================= Nachrichten ================= */
 const myZid = () => me.rechte?.zeichnerId || "";
 const myName = () => me.local ? "Lokal" : (zName(myZid()) || me.email || "");
-function nachrOf() { return (db.nachrichten || []).filter(n => me.admin || me.local || !n.an || n.an === myZid() || n.vonUid === me.uid).sort((x, y) => (y.at || "").localeCompare(x.at || "")); }
-function sendMsg(o) { db.nachrichten ||= []; const n = { id: uid(), at: new Date().toISOString(), vonUid: me.uid || "local", vonName: myName(), vonZid: myZid(), an: "", auftragId: "", typ: "text", text: "", ...o }; db.nachrichten.push(n); save(); return n; }
+const isMgr = () => !!(me.admin || me.local);
+const ADMIN_NAME = "Ramon Felber";
+function msgVisible(n) {
+  if (isMgr() || n.vonUid === me.uid) return true;
+  if (n.thread) {
+    if (n.an === "admin") return false;
+    const r = (db.nachrichten || []).find(x => x.id === n.thread);
+    return (!n.an || n.an === myZid()) && (!r || !r.an || r.an === myZid() || r.vonUid === me.uid);
+  }
+  return !n.an || n.an === myZid();
+}
+const anLabel = n => n.an === "admin" ? ADMIN_NAME : n.an ? (zName(n.an) || "?") : n.thread ? "Alle Empfänger" : "Alle";
+function nachrOf() { return (db.nachrichten || []).filter(msgVisible).sort((x, y) => (y.at || "").localeCompare(x.at || "")); }
+document.addEventListener("input", e => { const el = e.target.closest?.("[data-draft]"); if (el) (ui.drafts ||= {})[el.dataset.draft] = el.value; });
+function sendMsg(o) { db.nachrichten ||= []; const n = { id: uid(), at: new Date().toISOString(), vonUid: me.uid || "local", vonName: myName(), vonZid: myZid(), an: "", thread: "", auftragId: "", typ: "text", text: "", ...o }; db.nachrichten.push(n); save(); return n; }
 const nachrKey = () => "nachrRead:" + (me.uid || "local");
 const nachrLastRead = () => localStorage.getItem(nachrKey()) || "";
 function setNachrRead(v) { if (v && v > nachrLastRead()) localStorage.setItem(nachrKey(), v); }
 function nachrUnread() { const r = nachrLastRead(); return nachrOf().filter(n => n.vonUid !== me.uid && n.at > r).length; }
 function openShare(id) {
-  const a = db.auftraege.find(x => x.id === id); if (!a) return; ui.shareId = id;
+  const a = db.auftraege.find(x => x.id === id); if (!a || !isMgr()) return; ui.shareId = id;
   let dlg = document.getElementById("shareDlg");
   if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "shareDlg"; dlg.style.cssText = "width:min(440px,92vw);border:1px solid var(--line);border-radius:12px;padding:0;background:var(--surface);color:var(--ink)"; document.body.appendChild(dlg); }
   const zopts = db.zeichner.filter(z => z.aktiv).map(z => `<option value="${z.id}" ${a.zeichnerId === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("");
@@ -837,17 +850,41 @@ function openShare(id) {
   dlg.showModal();
 }
 function rNachr() {
-  const L = nachrOf(); const prevRead = nachrLastRead(); setNachrRead(L[0]?.at); const aufs = visible().slice().sort((x, y) => String(x.nr || "").localeCompare(String(y.nr || "")));
-  const rep = ui.replyTo ? (db.nachrichten || []).find(n => n.id === ui.replyTo) : null;
-  const zopts = db.zeichner.filter(z => z.aktiv).map(z => `<option value="${z.id}" ${rep && rep.vonZid === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("");
-  return `<div class="panel"><div class="panel-head"><h2>${rep ? "Antwort an " + esc(rep.vonName) : "Neue Nachricht"}</h2>${rep ? `<span class="spacer"></span><button class="btn small" data-act="msgCancel">Abbrechen</button>` : ""}</div>
-    <div class="filters" style="margin:0"><select id="msgTo"><option value="">An alle Zeichner</option>${zopts}</select>
-    <select id="msgAuf"><option value="">Kein Auftrag</option>${aufs.map(a => `<option value="${a.id}">${esc(a.nr || "")} ${esc(objName(a))}</option>`).join("")}</select></div>
-    <textarea id="msgTxt" style="width:100%;min-height:60px;margin-top:8px;font-family:inherit" placeholder="Text eingeben …"></textarea>
-    <div style="text-align:right;margin-top:6px"><button class="btn primary" data-act="msgSend">Senden</button></div></div>
-    <div class="cards" style="margin-top:12px">${L.length ? L.map(n => { const a = db.auftraege.find(x => x.id === n.auftragId); const neu = n.at > prevRead && n.vonUid !== me.uid; return `<div class="panel" style="margin:0;${neu ? "border-left:3px solid var(--ok)" : ""}"><div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink-3)">${neu ? `<span class="chip" style="background:var(--ok);color:#fff">NEU</span>` : ""}<b style="color:var(--ink)">${esc(n.vonName)}</b><span>→ ${n.an ? esc(zName(n.an)) : "Alle"}</span><span>${fmtD(String(n.at).slice(0, 10))} ${String(n.at).slice(11, 16)}</span>${n.typ === "ausmass" ? `<span class="chip">Ausmass</span>` : ""}</div>${a ? `<div style="margin-top:4px"><span data-open="${a.id}" style="font-weight:600;cursor:pointer;text-decoration:underline">${esc(a.nr || "")} ${esc(objName(a))}</span></div>` : ""}<div style="margin-top:4px;white-space:pre-wrap">${esc(n.text)}</div>${n.vonUid !== me.uid ? `<div style="text-align:right"><button class="btn small" data-reply="${n.id}">Antworten</button></div>` : ""}</div>`; }).join("") : `<div class="panel empty">Keine Nachrichten.</div>`}</div>`;
+  const L = nachrOf(); const prevRead = nachrLastRead(); setNachrRead(L[0]?.at);
+  const all = db.nachrichten || [];
+  const roots = L.filter(n => !n.thread || !all.some(r => r.id === n.thread));
+  const repl = id => L.filter(n => n.thread === id).sort((x, y) => (x.at || "").localeCompare(y.at || ""));
+  const last = r => { const rr = repl(r.id); return rr.length ? rr[rr.length - 1].at : r.at; };
+  roots.sort((x, y) => String(last(y)).localeCompare(String(last(x))));
+  const ts = n => `${fmtD(String(n.at).slice(0, 10))} ${String(n.at).slice(11, 16)}`;
+  const isNew = n => n.at > prevRead && n.vonUid !== me.uid;
+  const neuChip = `<span class="chip" style="background:var(--ok);color:#fff">NEU</span>`;
+  const bubble = n => { const mine = n.vonUid === me.uid; return `<div style="margin:6px ${mine ? "0 0 40px" : "40px 0 0"};padding:8px 10px;border-radius:10px;background:${mine ? "rgba(80,140,255,.14)" : "rgba(127,127,127,.10)"};${isNew(n) ? "border-left:3px solid var(--ok)" : ""}"><div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink-3)">${isNew(n) ? neuChip : ""}<b style="color:var(--ink)">${esc(n.vonName)}</b><span>→ ${esc(anLabel(n))}</span><span>${ts(n)}</span></div><div style="margin-top:2px;white-space:pre-wrap">${esc(n.text)}</div></div>`; };
+  const card = r => {
+    const a = db.auftraege.find(x => x.id === r.auftragId); const rr = repl(r.id);
+    const partners = [...new Map(rr.filter(n => n.vonUid !== me.uid && n.vonZid).map(n => [n.vonZid, n.vonName])).entries()];
+    if (r.vonUid !== me.uid && r.vonZid && !partners.some(p => p[0] === r.vonZid)) partners.unshift([r.vonZid, r.vonName]);
+    const lastP = [...rr].reverse().find(n => n.vonUid !== me.uid && n.vonZid)?.vonZid || "";
+    const tgt = isMgr()
+      ? `<select data-thto="${r.id}" style="max-width:220px">${r.an && r.an !== "admin" ? `<option value="${r.an}">An ${esc(zName(r.an))}</option>` : `<option value="">An alle Empfänger</option>${partners.map(([z, nm]) => `<option value="${z}" ${z === lastP ? "selected" : ""}>An ${esc(nm)}</option>`).join("")}`}</select>`
+      : `<span class="muted" style="font-size:12px">Antwort geht an ${ADMIN_NAME}</span>`;
+    return `<div class="panel" style="margin:0;${isNew(r) || rr.some(isNew) ? "border-left:3px solid var(--ok)" : ""}">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink-3)">${isNew(r) ? neuChip : ""}<b style="color:var(--ink)">${esc(r.vonName)}</b><span>→ ${esc(anLabel(r))}</span><span>${ts(r)}</span>${r.typ === "ausmass" ? `<span class="chip">Ausmass</span>` : r.typ === "teilen" ? `<span class="chip">Auftrag</span>` : ""}${rr.length ? `<span>· ${rr.length} Antwort${rr.length > 1 ? "en" : ""}</span>` : ""}</div>
+      ${a ? `<div style="margin-top:4px"><span data-open="${a.id}" style="font-weight:600;cursor:pointer;text-decoration:underline">${esc(a.nr || "")} ${esc(objName(a))}</span></div>` : ""}
+      <div style="margin-top:4px;white-space:pre-wrap">${esc(r.text)}</div>
+      ${rr.length ? `<div style="margin-top:8px;padding-left:10px;border-left:2px solid var(--line)">${rr.map(bubble).join("")}</div>` : ""}
+      <div style="display:flex;gap:6px;align-items:flex-end;margin-top:8px;flex-wrap:wrap"><textarea data-draft="${r.id}" style="flex:1;min-width:200px;min-height:38px;font-family:inherit" placeholder="Antworten …">${esc(ui.drafts?.[r.id] || "")}</textarea>${tgt}<button class="btn small primary" data-act="threadSend" data-thread="${r.id}">Senden</button></div></div>`;
+  };
+  const aufs = visible().slice().sort((x, y) => String(x.nr || "").localeCompare(String(y.nr || "")));
+  const zopts = db.zeichner.filter(z => z.aktiv).map(z => `<option value="${z.id}">${esc(z.name)}</option>`).join("");
+  const compose = isMgr() ? `<div class="panel"><div class="panel-head"><h2>Neue Nachricht</h2></div>
+     <div class="filters" style="margin:0"><select id="msgTo"><option value="">An alle Zeichner</option>${zopts}</select>
+     <select id="msgAuf"><option value="">Kein Auftrag</option>${aufs.map(a => `<option value="${a.id}">${esc(a.nr || "")} ${esc(objName(a))}</option>`).join("")}</select></div>
+     <textarea id="msgTxt" data-draft="_new" style="width:100%;min-height:60px;margin-top:8px;font-family:inherit" placeholder="Text eingeben …">${esc(ui.drafts?._new || "")}</textarea>
+     <div style="text-align:right;margin-top:6px"><button class="btn primary" data-act="msgSend">Senden</button></div></div>`
+    : `<div class="hint" style="margin:0 0 8px">Nachrichten von ${ADMIN_NAME}. Antworte direkt unter der Nachricht – deine Antwort geht nur an ${ADMIN_NAME}.</div>`;
+  return compose + `<div class="cards" style="margin-top:12px">${roots.length ? roots.map(card).join("") : `<div class="panel empty">Keine Nachrichten.</div>`}</div>`;
 }
-
 /* ================= Wochenplanung ================= */
 function rPlan() {
   const t = todayS(); const nowMon = monday(t); const mob = isMobile(); const W = weeks(mob ? 1 : 6, ui.planOff);
@@ -1496,9 +1533,10 @@ document.addEventListener("click", e => {
     case "doImport": doImport(); break;
     case "cancelImport": ui.imp = null; render(); break;
     case "showAll": Object.assign(ui, { statusF: "", ampel: "", zeichner: "", standort: "", q: "", gza: "alle" }); render(); break;
-    case "msgSend": { const txt = ($("#msgTxt")?.value || "").trim(); if (!txt) return toast("Bitte Text eingeben."); sendMsg({ an: $("#msgTo")?.value || "", auftragId: $("#msgAuf")?.value || "", text: txt }); ui.replyTo = null; toast("Nachricht gesendet"); break; }
+    case "msgSend": { if (!isMgr()) break; const txt = ($("#msgTxt")?.value || "").trim(); if (!txt) return toast("Bitte Text eingeben."); if (ui.drafts) delete ui.drafts._new; sendMsg({ an: $("#msgTo")?.value || "", auftragId: $("#msgAuf")?.value || "", text: txt }); ui.replyTo = null; toast("Nachricht gesendet"); break; }
     case "msgCancel": ui.replyTo = null; break;
-    case "shareSend": { const a = db.auftraege.find(x => x.id === ui.shareId); const txt = ($("#shareTxt")?.value || "").trim(); if (!a) return; sendMsg({ an: $("#shareTo")?.value || "", auftragId: a.id, typ: "teilen", text: txt || "Auftrag geteilt" }); $("#shareDlg")?.close(); toast("Auftrag geteilt"); break; }
+    case "threadSend": { const r = (db.nachrichten || []).find(n => n.id === d.thread); const ta = document.querySelector(`[data-draft="${d.thread}"]`); const txt = (ta?.value || "").trim(); if (!r || !txt) return toast("Bitte Text eingeben."); const an = isMgr() ? (document.querySelector(`[data-thto="${d.thread}"]`)?.value ?? "") : "admin"; sendMsg({ thread: r.id, an, auftragId: r.auftragId || "", typ: "antwort", text: txt }); if (ui.drafts) delete ui.drafts[d.thread]; toast("Antwort gesendet"); render(); break; }
+    case "shareSend": { if (!isMgr()) break; const a = db.auftraege.find(x => x.id === ui.shareId); const txt = ($("#shareTxt")?.value || "").trim(); if (!a) return; sendMsg({ an: $("#shareTo")?.value || "", auftragId: a.id, typ: "teilen", text: txt || "Auftrag geteilt" }); $("#shareDlg")?.close(); toast("Auftrag geteilt"); break; }
     case "shareCancel": $("#shareDlg")?.close(); break;
     case "addZ": if (!need("zeichner")) break; db.zeichner.push({ id: uid(), nr: "", name: "Neuer Zeichner", raw: "", standortId: db.standorte[0]?.id, pensum: 100, stdTag: db.settings.defaultStdTag, abwesend: [], aktiv: true }); save(); render(); break;
     case "addS": if (!need("einstellungen")) break; db.standorte.push({ id: uid(), name: "Neuer Standort", farbe: "#9FC5E8", prodKap: 200 }); save(); render(); break;
