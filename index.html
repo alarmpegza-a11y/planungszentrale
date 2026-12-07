@@ -685,7 +685,7 @@ function counts() {
 function render() {
   if (!canView(ui.view)) ui.view = VIEWS.find(v => canView(v[0]))?.[0] || "overview";
   refresh(); const C = counts(); const V = VIEWS.filter(v => canView(v[0]));
-  const badge = v => v === "prio" && C.ueber ? `<span class="badge">${C.ueber}</span>` : v === "prov" && C.prov ? `<span class="badge w">${C.prov}</span>` : v === "ausmass" && C.pla ? `<span class="badge w">${C.pla}</span>` : v === "users" && users.some(u => u.status === "wartet") ? `<span class="badge">${users.filter(u => u.status === "wartet").length}</span>` : "";
+  const badge = v => v === "prio" && C.ueber ? `<span class="badge">${C.ueber}</span>` : v === "prov" && C.prov ? `<span class="badge w">${C.prov}</span>` : v === "ausmass" && C.pla ? `<span class="badge w">${C.pla}</span>` : v === "nachrichten" && ui.view !== "nachrichten" && nachrUnread() ? `<span class="badge">${nachrUnread()}</span>` : v === "users" && users.some(u => u.status === "wartet") ? `<span class="badge">${users.filter(u => u.status === "wartet").length}</span>` : "";
   $("#nav").innerHTML = V.map(v => `<button data-view="${v[0]}" ${ui.view === v[0] ? 'aria-current="page"' : ""}><span class="i">${v[1]}</span>${v[2]}${badge(v[0])}</button>`).join("");
   const bn = BNAV_PREF.filter(k => canView(k)).slice(0, V.length > 5 ? 4 : 5); const rest = V.filter(v => !bn.includes(v[0]));
   const short = { overview: "Übersicht", prio: "Prioliste", plan: "Planung", kalender: "Kalender", prov: "Prov.", ausmass: "Ausmass", verkauf: "Verkauf" };
@@ -755,7 +755,7 @@ function cardHtml({ a, c, k }) {
     <div class="main" style="min-width:0"><div class="ttl">${s ? `<span class="sw" style="background:${esc(s.farbe)}" title="${esc(s.name)}"></span>` : ""}${esc(objName(a))}</div>
       <div class="sub">${teil(a) ? `<b style="color:var(--ink-2)">${esc(teil(a))}</b> · ` : ""}${esc(a.nr)} · ${esc(a.kunde)}${a.ort ? " · " + esc(a.ort) : ""}</div>
       <div class="dates"><span>Lieferung <b>${fmtDW(a.liefer)}</b></span><span>Prod.-Start spät. <b>${fmtDW(c.prodStart)}</b></span><span>GZA bis <b>${fmtD(c.gza)}</b></span></div>
-      <div>${chips(a)}</div><div class="msg ${k.lvl}">${esc(k.txt)}</div></div>
+      <div>${chips(a)}<button class="btn small" data-share="${a.id}" style="margin-top:4px">Teilen</button></div><div class="msg ${k.lvl}">${esc(k.txt)}</div></div>
     <div class="hours">${stundenFehlen(a) ? '<span class="chip bad">Stunden erfassen!</span>' : `<span class="lab">Zeichner</span><b>${fmtH(c.zStd)}</b><div class="reason">${esc(zFormel(a))}</div><div class="reason">Total JKLM ${fmtH(hTot(a))}${has(a.istStd) ? " · IST " + fmtH(a.istStd) : ""}</div>`}</div>
     <div class="stack zst" data-stop><div><span class="lab">Zeichner</span>${zSelect(a)}</div><div><span class="lab">Planstand (O)</span>${statusChip(a)}</div></div></div>`;
 }
@@ -808,8 +808,24 @@ const myZid = () => me.rechte?.zeichnerId || "";
 const myName = () => me.local ? "Lokal" : (zName(myZid()) || me.email || "");
 function nachrOf() { return (db.nachrichten || []).filter(n => me.admin || me.local || !n.an || n.an === myZid() || n.vonUid === me.uid).sort((x, y) => (y.at || "").localeCompare(x.at || "")); }
 function sendMsg(o) { db.nachrichten ||= []; const n = { id: uid(), at: new Date().toISOString(), vonUid: me.uid || "local", vonName: myName(), vonZid: myZid(), an: "", auftragId: "", typ: "text", text: "", ...o }; db.nachrichten.push(n); save(); return n; }
+const nachrKey = () => "nachrRead:" + (me.uid || "local");
+const nachrLastRead = () => localStorage.getItem(nachrKey()) || "";
+function setNachrRead(v) { if (v && v > nachrLastRead()) localStorage.setItem(nachrKey(), v); }
+function nachrUnread() { const r = nachrLastRead(); return nachrOf().filter(n => n.vonUid !== me.uid && n.at > r).length; }
+function openShare(id) {
+  const a = db.auftraege.find(x => x.id === id); if (!a) return; ui.shareId = id;
+  let dlg = document.getElementById("shareDlg");
+  if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "shareDlg"; dlg.style.cssText = "width:min(440px,92vw);border:1px solid var(--line);border-radius:12px;padding:0;background:var(--surface);color:var(--ink)"; document.body.appendChild(dlg); }
+  const zopts = db.zeichner.filter(z => z.aktiv).map(z => `<option value="${z.id}" ${a.zeichnerId === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("");
+  const pre = [a.nr, objName(a), a.liefer ? "Lieferung " + fmtD(a.liefer) : "", a.elemente ? a.elemente + " ELE" : ""].filter(Boolean).join(" · ");
+  dlg.innerHTML = `<div style="padding:18px;display:grid;gap:10px"><h3 style="margin:0">Auftrag teilen</h3><div style="font-size:13px;color:var(--ink-2)">${esc(pre)}</div>
+    <label>An<select id="shareTo"><option value="">Alle Zeichner</option>${zopts}</select></label>
+    <label>Text<textarea id="shareTxt" style="min-height:80px;font-family:inherit" placeholder="z.B. bitte zeichnen bis Freitag">${""}</textarea></label>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" data-act="shareCancel">Abbrechen</button><button class="btn primary" type="button" data-act="shareSend">Senden</button></div></div>`;
+  dlg.showModal();
+}
 function rNachr() {
-  const L = nachrOf(); const aufs = visible().slice().sort((x, y) => String(x.nr || "").localeCompare(String(y.nr || "")));
+  const L = nachrOf(); const prevRead = nachrLastRead(); setNachrRead(L[0]?.at); const aufs = visible().slice().sort((x, y) => String(x.nr || "").localeCompare(String(y.nr || "")));
   const rep = ui.replyTo ? (db.nachrichten || []).find(n => n.id === ui.replyTo) : null;
   const zopts = db.zeichner.filter(z => z.aktiv).map(z => `<option value="${z.id}" ${rep && rep.vonZid === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("");
   return `<div class="panel"><div class="panel-head"><h2>${rep ? "Antwort an " + esc(rep.vonName) : "Neue Nachricht"}</h2>${rep ? `<span class="spacer"></span><button class="btn small" data-act="msgCancel">Abbrechen</button>` : ""}</div>
@@ -817,7 +833,7 @@ function rNachr() {
     <select id="msgAuf"><option value="">Kein Auftrag</option>${aufs.map(a => `<option value="${a.id}">${esc(a.nr || "")} ${esc(objName(a))}</option>`).join("")}</select></div>
     <textarea id="msgTxt" style="width:100%;min-height:60px;margin-top:8px;font-family:inherit" placeholder="Text eingeben …"></textarea>
     <div style="text-align:right;margin-top:6px"><button class="btn primary" data-act="msgSend">Senden</button></div></div>
-    <div class="cards" style="margin-top:12px">${L.length ? L.map(n => { const a = db.auftraege.find(x => x.id === n.auftragId); return `<div class="panel" style="margin:0"><div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink-3)"><b style="color:var(--ink)">${esc(n.vonName)}</b><span>→ ${n.an ? esc(zName(n.an)) : "Alle"}</span><span>${fmtD(String(n.at).slice(0, 10))} ${String(n.at).slice(11, 16)}</span>${n.typ === "ausmass" ? `<span class="chip">Ausmass</span>` : ""}</div>${a ? `<div style="margin-top:4px"><span data-open="${a.id}" style="font-weight:600;cursor:pointer;text-decoration:underline">${esc(a.nr || "")} ${esc(objName(a))}</span></div>` : ""}<div style="margin-top:4px;white-space:pre-wrap">${esc(n.text)}</div>${n.vonUid !== me.uid ? `<div style="text-align:right"><button class="btn small" data-reply="${n.id}">Antworten</button></div>` : ""}</div>`; }).join("") : `<div class="panel empty">Keine Nachrichten.</div>`}</div>`;
+    <div class="cards" style="margin-top:12px">${L.length ? L.map(n => { const a = db.auftraege.find(x => x.id === n.auftragId); const neu = n.at > prevRead && n.vonUid !== me.uid; return `<div class="panel" style="margin:0;${neu ? "border-left:3px solid var(--ok)" : ""}"><div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink-3)">${neu ? `<span class="chip" style="background:var(--ok);color:#fff">NEU</span>` : ""}<b style="color:var(--ink)">${esc(n.vonName)}</b><span>→ ${n.an ? esc(zName(n.an)) : "Alle"}</span><span>${fmtD(String(n.at).slice(0, 10))} ${String(n.at).slice(11, 16)}</span>${n.typ === "ausmass" ? `<span class="chip">Ausmass</span>` : ""}</div>${a ? `<div style="margin-top:4px"><span data-open="${a.id}" style="font-weight:600;cursor:pointer;text-decoration:underline">${esc(a.nr || "")} ${esc(objName(a))}</span></div>` : ""}<div style="margin-top:4px;white-space:pre-wrap">${esc(n.text)}</div>${n.vonUid !== me.uid ? `<div style="text-align:right"><button class="btn small" data-reply="${n.id}">Antworten</button></div>` : ""}</div>`; }).join("") : `<div class="panel empty">Keine Nachrichten.</div>`}</div>`;
 }
 
 /* ================= Wochenplanung ================= */
@@ -1435,7 +1451,7 @@ document.addEventListener("click", e => {
   const gl = e.target.closest("[data-gate]");
   if (gl) { e.preventDefault(); const g = gl.dataset.gate; if (g === "logout") FB.AU.signOut(FB.auth); else if (g === "reload") location.reload(); else if (g === "resend") FB.AU.sendEmailVerification(FB.auth.currentUser).then(() => gate("verify", FB.auth.currentUser.email, "Mail wurde erneut gesendet.")); else gate(g, $("#gate [name=email]")?.value || ""); return; }
   if (e.target.id === "more") { $("#more").hidden = true; return; }
-  const el = e.target.closest("[data-view],[data-gza],[data-open],[data-act],[data-goto],[data-evz],[data-delz],[data-dels],[data-delhol],[data-delfarbe],[data-addabs],[data-abs],[data-pl],[data-calmode],[data-calpreset],[data-ausent],[data-provz],[data-reply],[data-calnav],[data-calday],[data-ustat],[data-udel]");
+  const el = e.target.closest("[data-view],[data-gza],[data-open],[data-act],[data-goto],[data-evz],[data-delz],[data-dels],[data-delhol],[data-delfarbe],[data-addabs],[data-abs],[data-pl],[data-calmode],[data-calpreset],[data-ausent],[data-provz],[data-reply],[data-share],[data-calnav],[data-calday],[data-ustat],[data-udel]");
   if (!el) return; if (e.target.closest("[data-stop]") && !el.closest("[data-stop]")) return;
   const d = el.dataset;
   if (d.ausent) { const [id, v] = d.ausent.split("|"); if (!can("auftraege")) return; const L = id === "all" ? ausDone() : [db.auftraege.find(x => x.id === id)].filter(Boolean); L.forEach(a => { a.ausSenden = false; a.ausEntscheid = v === "undo" ? "" : v; a.ausDatum = v === "undo" ? "" : todayS(); if (v !== "undo") sendMsg({ auftragId: a.id, typ: "ausmass", text: v === "detail" ? "Ausmesser: Auftrag neu markiert – Gemäss Detailpläne zeichnen" : "Ausmesser: Kein Ausmass" }); }); save(); return render(); }
@@ -1447,6 +1463,7 @@ document.addEventListener("click", e => {
   if (d.provz !== undefined) { ui.provZ = d.provz; return render(); }
   if (d.calnav !== undefined) { const n = +d.calnav; if (!n) ui.calDate = todayS(); else if (ui.calMode === "monat") { const x = toD(ui.calDate || todayS()); ui.calDate = toS(new Date(x.getFullYear(), x.getMonth() + n, 1, 12)); } else ui.calDate = addDays(ui.calDate || todayS(), n * (ui.calMode === "woche" && !isMobile() ? 7 : 1)); return render(); }
   if (d.reply) { ui.replyTo = d.reply; return render(); }
+  if (d.share) return openShare(d.share);
   if (d.open) return openOrder(d.open);
   if (d.calday) { ui.calDate = d.calday; if (!isMobile()) ui.calMode = "tag"; return render(); }
   if (d.addabs) return openAbs(d.addabs);
@@ -1468,6 +1485,8 @@ document.addEventListener("click", e => {
     case "showAll": Object.assign(ui, { statusF: "", ampel: "", zeichner: "", standort: "", q: "", gza: "alle" }); render(); break;
     case "msgSend": { const txt = ($("#msgTxt")?.value || "").trim(); if (!txt) return toast("Bitte Text eingeben."); sendMsg({ an: $("#msgTo")?.value || "", auftragId: $("#msgAuf")?.value || "", text: txt }); ui.replyTo = null; toast("Nachricht gesendet"); break; }
     case "msgCancel": ui.replyTo = null; break;
+    case "shareSend": { const a = db.auftraege.find(x => x.id === ui.shareId); const txt = ($("#shareTxt")?.value || "").trim(); if (!a) return; sendMsg({ an: $("#shareTo")?.value || "", auftragId: a.id, typ: "teilen", text: txt || "Auftrag geteilt" }); $("#shareDlg")?.close(); toast("Auftrag geteilt"); break; }
+    case "shareCancel": $("#shareDlg")?.close(); break;
     case "addZ": if (!need("zeichner")) break; db.zeichner.push({ id: uid(), nr: "", name: "Neuer Zeichner", raw: "", standortId: db.standorte[0]?.id, pensum: 100, stdTag: db.settings.defaultStdTag, abwesend: [], aktiv: true }); save(); render(); break;
     case "addS": if (!need("einstellungen")) break; db.standorte.push({ id: uid(), name: "Neuer Standort", farbe: "#9FC5E8", prodKap: 200 }); save(); render(); break;
     case "addHol": if (!need("einstellungen")) break; db.settings.holidays.push({ name: "Feiertag", von: todayS(), bis: todayS() }); save(); render(); break;
