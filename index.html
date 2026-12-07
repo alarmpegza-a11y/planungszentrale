@@ -740,6 +740,8 @@ function zSelect(a, attr = "data-assign") { return `<select ${attr}="${a.id}" ${
 function chips(a) {
   let h = "";
   if (a.ausEntscheid === "detail") h += `<span class="chip">Detailpläne zeichnen</span>`;
+  { const an = (db.nachrichten || []).filter(n => n.typ === "ausmass" && n.auftragId === a.id).sort((x, y) => (y.at || "").localeCompare(x.at || ""))[0];
+    if (an) h += `<span class="chip" title="Rückmeldung vom Ausmesser" style="background:rgba(230,160,0,.18)">📐 ${esc(String(an.text).replace(/^Ausmesser: /, ""))} · ${fmtD(String(an.at).slice(0, 10))}</span>`; }
   if (a.gesendet) h += `<span class="chip sent">✉ GZA gesendet ${fmtD(a.gesendet)}${a.gesendet.slice(2, 4)}</span>`;
   if (a.gzaAn) h += `<span class="chip">GZA an ${esc(a.gzaAn)}</span>`;
   if (termin(a) === "prov") h += `<span class="chip prov">Termin prov.</span>`; else if (termin(a) === "fix") h += `<span class="chip">Termin fix</span>`;
@@ -1099,11 +1101,12 @@ function exportProv() {
 }
 function rProv() {
   const t = todayS();
-  const L = provList();
+  const qp = (ui.qp || "").toLowerCase();
+  const L = provList().filter(({ a }) => !qp || [a.nr, a.projekt, a.kunde, a.ort, a.strasse, a.memo, a.memo2, objName(a)].join(" ").toLowerCase().includes(qp));
   const seg = [["", "Alle"], ["ohne", "Ohne Zeichner"], ["mit", "Mit Zeichner"]];
   return `<div class="filters"><div class="seg">${seg.map(s => `<button data-provz="${s[0]}" aria-pressed="${(ui.provZ || "") === s[0]}">${s[1]}</button>`).join("")}</div>
     <select id="provSel" title="Nach Zeichner filtern"><option value="">Alle Zeichner</option><option value="-" ${ui.provSel === "-" ? "selected" : ""}>Ohne Zeichner</option>${db.zeichner.map(z => `<option value="${z.id}" ${ui.provSel === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</select>
-    <span class="spacer"></span>${can("export") ? `<button class="btn primary" data-act="provXlsx">${ui.provSel ? "Excel (dieser Zeichner)" : "Excel (2 Blätter)"}</button>` : ""}</div>
+    <input type="search" id="qp" placeholder="Suchen: Nr., Objekt, Kunde, Ort" value="${esc(ui.qp || "")}" style="flex:1 1 220px;min-width:180px"><span class="spacer"></span>${can("export") ? `<button class="btn primary" data-act="provXlsx">${ui.provSel ? "Excel (dieser Zeichner)" : "Excel (2 Blätter)"}</button>` : ""}</div>
   <p class="hint" style="margin:0 0 12px">Aufträge mit «Termin prov.» im Memo. ${db.settings.provAT} Arbeitstage vor der Lieferung kommt die Meldung «Achtung Termin prov. noch fixieren». Sobald die Tourendispo «Termin fix» meldet, verschwindet der Auftrag beim nächsten Import von hier.</p>
   ${L.length ? `<div class="cards">${L.map(({ a, c }) => { const due = c.provWarn && t >= c.provWarn; const lvl = due ? (a.liefer <= addDays(t, 14) ? "rot" : "gelb") : "gruen"; return `<div class="ocard ${lvl}" data-open="${a.id}" style="grid-template-columns:118px minmax(0,1fr) 150px 190px">
     <div><div class="gzadate"><small>Lieferung prov.</small>${fmtD(a.liefer)}</div><div class="reason">KW ${a.liefer ? isoWeek(a.liefer) : "–"}</div></div>
@@ -1501,13 +1504,22 @@ function parseClipboardHtml(html) {
 
 /* ================= Dialoge ================= */
 let editId = null, mode = "order", absCtx = null;
+function ausHistHtml(a) {
+  if (!a || !a.id) return "";
+  const all = db.nachrichten || [];
+  const roots = all.filter(n => n.typ === "ausmass" && n.auftragId === a.id).sort((x, y) => (x.at || "").localeCompare(y.at || ""));
+  if (!roots.length) return "";
+  const rows = roots.map(r => { const reps = all.filter(n => n.thread === r.id).sort((x, y) => (x.at || "").localeCompare(y.at || ""));
+    return `<div style="padding:8px 10px;border-left:3px solid #e6a000;background:rgba(230,160,0,.10);border-radius:6px;margin-bottom:6px"><div style="font-size:12px;color:var(--ink-3)"><b style="color:var(--ink)">Rückmeldung vom Ausmesser</b> · ${fmtD(String(r.at).slice(0, 10))} ${String(r.at).slice(11, 16)}</div><div style="white-space:pre-wrap;margin-top:2px">${esc(r.text)}</div>${reps.map(p => `<div style="margin-top:4px;font-size:13px"><b>${esc(senderName(p))}:</b> ${esc(p.text)} <span style="color:var(--ink-3);font-size:11px">${String(p.at).slice(0, 10)}</span></div>`).join("")}</div>`; }).join("");
+  return `<div class="full" style="margin-bottom:10px"><div class="sec">Rückmeldung vom Ausmesser</div>${rows}</div>`;
+}
 function openOrder(id) {
   mode = "order"; editId = id; const a = id ? db.auftraege.find(x => x.id === id) : blank(); if (!a) return; const ro = !can("auftraege");
   $("#modalTitle").textContent = id ? objName(a) : "Neuer Auftrag";
   $("#modalSubtitle").textContent = id ? [a.nr, a.kunde, sById(a.standortId)?.name].filter(Boolean).join(" · ") : "Pflicht: Projekt und Lieferdatum";
   $("#del").hidden = !id || ro; $("#submit").hidden = ro; $("#error").textContent = "";
   const n = v => v === null || v === undefined || v === 0 ? "" : v; const imp = !!a.key; const R = ro ? "disabled" : ""; const RI = (ro || imp) ? "readonly" : "";
-  $("#fields").innerHTML = `<div class="chain" id="chain"></div>
+  $("#fields").innerHTML = `<div class="chain" id="chain"></div>${ausHistHtml(a)}
     ${a.memo || a.memo2 || a.dispoInfo || a.dispoStatus ? `<div class="full memo"><b>Tourendispo</b>${a.memo ? "\nMemo B: " + esc(a.memo) : ""}${a.memo2 ? "\nMemo C: " + esc(a.memo2) : ""}${a.dispoStatus ? "\nStatus O: " + esc(a.dispoStatus) : ""}${a.dispoInfo ? "\nInfo: " + esc(a.dispoInfo) : ""}</div>` : ""}
     <div class="sec">Objekt</div>
     <label>Auftrag<input name="nr" value="${esc(a.nr)}" ${RI}></label><label>Projekt / Objekt<input name="projekt" value="${esc(a.projekt)}" required ${RI}></label>
@@ -1672,7 +1684,7 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("input", e => {
   const t = e.target, d = t.dataset;
-  if (t.id === "q") { ui.q = t.value; const p = t.selectionStart; render(); const q = $("#q"); q.focus(); q.setSelectionRange(p, p); return; }
+  if (t.id === "q" || t.id === "qp") { ui[t.id] = t.value; const p = t.selectionStart; clearTimeout(window._qT); window._qT = setTimeout(() => { render(); const q = $("#" + t.id); if (q) { q.focus(); q.setSelectionRange(p, p); } }, 220); return; }
   if (d.kq) { const [s, i] = d.kq.split("|"); (ui.kq[s] ||= {})[i] = t.value; return kalkLive(); }
   if (["nkA", "nkB", "nkObj"].includes(t.id)) { ui[t.id] = t.id === "nkObj" ? t.value : Number(t.value) || null; $("#nkF").textContent = ui.nkA && ui.nkB ? Math.round(ui.nkA / ui.nkB * 1000) / 1000 : "–"; return; }
   if (t.closest("#form") && ["hJ", "hK", "hL", "hM", "zStdOverride"].includes(t.name)) updateChain();
