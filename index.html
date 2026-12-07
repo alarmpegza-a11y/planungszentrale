@@ -462,7 +462,7 @@ function demo() {
 function blank() { return { id: uid(), key: "", nr: "", liefer: "", memo: "", memo2: "", kunde: "", projekt: "", strasse: "", plz: "", ort: "", hJ: 0, hK: 0, hL: 0, hM: 0, hManuell: false, elemente: 0, komplex: "durchschnitt", grad: "", zeichnerId: "", zManuell: false, standortId: "lachen", termin: "", terminManuell: "", gza: false, gzaMemo: "", gzaManuell: "", gzaAn: "", status: "offen", gesendet: "", zStdOverride: null, zStdMemo: null, startOverride: "", istStd: null, notiz: "", dispoInfo: "", dispoStatus: "", farbe: "", phase: "" }; }
 
 /* ================= Rechte ================= */
-const VIEW_KEYS = [["overview", "Übersicht"], ["prio", "Prioliste"], ["plan", "Wochenplanung"], ["kalender", "Kalender"], ["prov", "Prov. Termine"], ["ausmass", "Ausmass (PLA erh.)"], ["verkauf", "Auslastung Verkauf"], ["kalk", "Kalkulation"], ["eval", "Auswertung"], ["team", "Zeichner & Abwesenheiten"], ["data", "Import & Einstellungen"]];
+const VIEW_KEYS = [["overview", "Übersicht"], ["prio", "Prioliste"], ["plan", "Wochenplanung"], ["kalender", "Kalender"], ["prov", "Prov. Termine"], ["ausmass", "Ausmass (PLA erh.)"], ["verkauf", "Auslastung Verkauf"], ["kalk", "Kalkulation"], ["eval", "Auswertung"], ["team", "Zeichner & Abwesenheiten"], ["data", "Import & Einstellungen"], ["nachrichten", "Nachrichten"]];
 const EDIT_KEYS = [["import", "Tourendispo einlesen"], ["auftraege", "Aufträge bearbeiten / zuteilen"], ["zeichner", "Zeichner & Abwesenheiten bearbeiten"], ["einstellungen", "Einstellungen & Kalkulation ändern"], ["export", "Excel / PDF exportieren"]];
 const allTrue = keys => Object.fromEntries(keys.map(k => [k[0], true]));
 const PRESETS = {
@@ -500,9 +500,10 @@ function docsOf() {
   db.zeichner.forEach(z => m.set("zeichner/" + z.id, JSON.stringify(strip(z))));
   db.auftraege.forEach(a => m.set("auftraege/" + a.id, JSON.stringify(strip(a))));
   (db.importLog || []).forEach(l => { l.id ||= uid(); m.set("logs/" + l.id, JSON.stringify(strip(l))); });
+  (db.nachrichten || []).forEach(n => m.set("nachrichten/" + n.id, JSON.stringify(strip(n))));
   return m;
 }
-const writable = path => { const c = path.split("/")[0]; return c === "app" ? can("einstellungen") || can("import") : c === "zeichner" ? can("zeichner") || can("import") : c === "auftraege" ? can("auftraege") || can("import") : c === "logs" ? can("import") : false; };
+const writable = path => { const c = path.split("/")[0]; return c === "app" ? can("einstellungen") || can("import") : c === "zeichner" ? can("zeichner") || can("import") : c === "auftraege" ? can("auftraege") || can("import") : c === "logs" ? can("import") : c === "nachrichten" ? !!me.uid : false; };
 async function fbPersist() {
   const { fs, F } = FB; const now = docsOf(); const ops = [];
   now.forEach((json, path) => { if (lastSaved.get(path) !== json && writable(path)) ops.push(["set", path, json]); });
@@ -555,6 +556,7 @@ function fbSubscribe() {
   }, e => { console.error(e); toast("Keine Leseberechtigung für " + name); fbReady[name] = true; scheduleRender(); }));
   coll("zeichner", "zeichner");
   coll("auftraege", "auftraege", !me.admin && me.rechte?.nurEigene ? F.query(F.collection(fs, "auftraege"), F.where("zeichnerId", "==", me.rechte.zeichnerId || "-")) : null);
+  db.nachrichten ||= []; coll("nachrichten", "nachrichten");
   coll("logs", "importLog");
   if (me.admin) FB.unsub.push(F.onSnapshot(F.collection(fs, "users"), s => { users = s.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => (a.status === "wartet" ? -1 : 1) - (b.status === "wartet" ? -1 : 1) || a.email.localeCompare(b.email)); if (ui.view === "users" || ui.view === "overview") scheduleRender(); }));
 }
@@ -674,7 +676,7 @@ const pens = z => Number(z.pensum) > 100 ? z.pensum + " % (" + r1(z.pensum / 100
 const statusChip = a => `<span class="chip st-${a.status}" title="${esc(statusName(a.status))} · aus der Tourendispo">${STATUS_KURZ[a.status] || a.status}${a.grad ? " · " + a.grad : ""}</span>`;
 
 /* ================= Navigation ================= */
-const VIEWS = [["overview", "◫", "Übersicht", rOverview], ["prio", "⚑", "Prioliste", rPrio], ["plan", "▦", "Wochenplanung", rPlan], ["kalender", "▤", "Kalender", rCal], ["prov", "⏳", "Prov. Termine", rProv], ["ausmass", "📐", "Ausmass (PLA erh.)", rAusmass], ["verkauf", "📈", "Auslastung Verkauf", rVerkauf], ["kalk", "Σ", "Kalkulation", rKalk], ["eval", "▥", "Auswertung", rEval], ["team", "♧", "Zeichner & Abwesenheiten", rTeam], ["data", "⇅", "Import & Einstellungen", rData], ["users", "🔑", "Benutzer & Rechte", rUsers]];
+const VIEWS = [["overview", "◫", "Übersicht", rOverview], ["prio", "⚑", "Prioliste", rPrio], ["plan", "▦", "Wochenplanung", rPlan], ["kalender", "▤", "Kalender", rCal], ["prov", "⏳", "Prov. Termine", rProv], ["ausmass", "📐", "Ausmass (PLA erh.)", rAusmass], ["verkauf", "📈", "Auslastung Verkauf", rVerkauf], ["kalk", "Σ", "Kalkulation", rKalk], ["eval", "▥", "Auswertung", rEval], ["team", "♧", "Zeichner & Abwesenheiten", rTeam], ["data", "⇅", "Import & Einstellungen", rData], ["nachrichten", "✉", "Nachrichten", rNachr], ["users", "🔑", "Benutzer & Rechte", rUsers]];
 const BNAV_PREF = ["overview", "prio", "kalender", "plan", "prov", "ausmass", "verkauf"];
 function counts() {
   const L = visible().map(a => ({ a, k: check(a), c: calc(a) })); const t = todayS(); const fri = addDays(monday(t), 4);
@@ -736,6 +738,7 @@ function heatmap() {
 function zSelect(a, attr = "data-assign") { return `<select ${attr}="${a.id}" ${can("auftraege") ? "" : "disabled"}><option value="">– kein Zeichner –</option>${db.standorte.map(s => `<optgroup label="${esc(s.name)}">${db.zeichner.filter(z => z.standortId === s.id).map(z => `<option value="${z.id}" ${z.id === a.zeichnerId ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</optgroup>`).join("")}</select>`; }
 function chips(a) {
   let h = "";
+  if (a.ausEntscheid === "detail") h += `<span class="chip">Detailpläne zeichnen</span>`;
   if (a.gesendet) h += `<span class="chip sent">✉ GZA gesendet ${fmtD(a.gesendet)}${a.gesendet.slice(2, 4)}</span>`;
   if (a.gzaAn) h += `<span class="chip">GZA an ${esc(a.gzaAn)}</span>`;
   if (termin(a) === "prov") h += `<span class="chip prov">Termin prov.</span>`; else if (termin(a) === "fix") h += `<span class="chip">Termin fix</span>`;
@@ -796,9 +799,26 @@ function rAusmass() {
   return `<div class="filters"><select id="fAusSort">${SORTS.filter(s => s[0] !== "status").map(s => `<option value="${s[0]}" ${ui.ausSort === s[0] ? "selected" : ""}>Sortieren: ${s[1]}</option>`).join("")}</select>${can("export") ? `<button class="btn primary" data-act="pdfAus">Als PDF exportieren</button>` : ""}</div>
   <p class="hint" style="margin:0 0 12px">«PLA erh.» in Spalte O = Unterlagen vollständig erhalten → Ausmessen koordinieren. ${L.length} Aufträge.</p>
   ${L.length ? `<div class="cards">${L.map(x => `<div class="ausrow" data-stop>${cardHtml(x)}${x.a.ausNotiz ? `<div style="font-size:12px;background:#FFF7DB;border-radius:6px;padding:4px 8px"><b>Notiz:</b> ${esc(x.a.ausNotiz)}</div>` : ""}<div class="ausbtn">${can("auftraege") ? `<button class="btn small" data-ausent="${x.a.id}|detail">Gemäss Detailpläne zeichnen</button><button class="btn small" data-ausent="${x.a.id}|kein">Kein Ausmass</button>` : ""}</div></div>`).join("")}</div>` : `<div class="panel empty">Zurzeit keine offenen Aufträge mit «PLA erh.».</div>`}
-  ${ausDone().length ? `<p class="hint" style="margin:12px 0 0">${ausDone().length} Aufträge sind entschieden und ausgeblendet. <button class="btn small" data-ausent="all|undo">Alle wieder einblenden</button></p>` : ""}`;
+  ${ausDone().length ? `<p class="hint" style="margin:12px 0 0">${ausDone().length} Aufträge sind entschieden und stehen in der Prioliste. <button class="btn small" data-ausent="all|undo">Alle wieder einblenden</button></p>` : ""}`;
 }
 function ausDone() { return visible().filter(a => a.status === "pla" && a.ausEntscheid && !a.ausSenden); }
+
+/* ================= Nachrichten ================= */
+const myZid = () => me.rechte?.zeichnerId || "";
+const myName = () => me.local ? "Lokal" : (zName(myZid()) || me.email || "");
+function nachrOf() { return (db.nachrichten || []).filter(n => me.admin || me.local || !n.an || n.an === myZid() || n.vonUid === me.uid).sort((x, y) => (y.at || "").localeCompare(x.at || "")); }
+function sendMsg(o) { db.nachrichten ||= []; const n = { id: uid(), at: new Date().toISOString(), vonUid: me.uid || "local", vonName: myName(), vonZid: myZid(), an: "", auftragId: "", typ: "text", text: "", ...o }; db.nachrichten.push(n); save(); return n; }
+function rNachr() {
+  const L = nachrOf(); const aufs = visible().slice().sort((x, y) => String(x.nr || "").localeCompare(String(y.nr || "")));
+  const rep = ui.replyTo ? (db.nachrichten || []).find(n => n.id === ui.replyTo) : null;
+  const zopts = db.zeichner.filter(z => z.aktiv).map(z => `<option value="${z.id}" ${rep && rep.vonZid === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("");
+  return `<div class="panel"><div class="panel-head"><h2>${rep ? "Antwort an " + esc(rep.vonName) : "Neue Nachricht"}</h2>${rep ? `<span class="spacer"></span><button class="btn small" data-act="msgCancel">Abbrechen</button>` : ""}</div>
+    <div class="filters" style="margin:0"><select id="msgTo"><option value="">An alle Zeichner</option>${zopts}</select>
+    <select id="msgAuf"><option value="">Kein Auftrag</option>${aufs.map(a => `<option value="${a.id}">${esc(a.nr || "")} ${esc(objName(a))}</option>`).join("")}</select></div>
+    <textarea id="msgTxt" style="width:100%;min-height:60px;margin-top:8px;font-family:inherit" placeholder="Text eingeben …"></textarea>
+    <div style="text-align:right;margin-top:6px"><button class="btn primary" data-act="msgSend">Senden</button></div></div>
+    <div class="cards" style="margin-top:12px">${L.length ? L.map(n => { const a = db.auftraege.find(x => x.id === n.auftragId); return `<div class="panel" style="margin:0"><div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink-3)"><b style="color:var(--ink)">${esc(n.vonName)}</b><span>→ ${n.an ? esc(zName(n.an)) : "Alle"}</span><span>${fmtD(String(n.at).slice(0, 10))} ${String(n.at).slice(11, 16)}</span>${n.typ === "ausmass" ? `<span class="chip">Ausmass</span>` : ""}</div>${a ? `<div style="margin-top:4px"><span data-open="${a.id}" style="font-weight:600;cursor:pointer;text-decoration:underline">${esc(a.nr || "")} ${esc(objName(a))}</span></div>` : ""}<div style="margin-top:4px;white-space:pre-wrap">${esc(n.text)}</div>${n.vonUid !== me.uid ? `<div style="text-align:right"><button class="btn small" data-reply="${n.id}">Antworten</button></div>` : ""}</div>`; }).join("") : `<div class="panel empty">Keine Nachrichten.</div>`}</div>`;
+}
 
 /* ================= Wochenplanung ================= */
 function rPlan() {
@@ -1415,10 +1435,10 @@ document.addEventListener("click", e => {
   const gl = e.target.closest("[data-gate]");
   if (gl) { e.preventDefault(); const g = gl.dataset.gate; if (g === "logout") FB.AU.signOut(FB.auth); else if (g === "reload") location.reload(); else if (g === "resend") FB.AU.sendEmailVerification(FB.auth.currentUser).then(() => gate("verify", FB.auth.currentUser.email, "Mail wurde erneut gesendet.")); else gate(g, $("#gate [name=email]")?.value || ""); return; }
   if (e.target.id === "more") { $("#more").hidden = true; return; }
-  const el = e.target.closest("[data-view],[data-gza],[data-open],[data-act],[data-goto],[data-evz],[data-delz],[data-dels],[data-delhol],[data-delfarbe],[data-addabs],[data-abs],[data-pl],[data-calmode],[data-calpreset],[data-ausent],[data-provz],[data-calnav],[data-calday],[data-ustat],[data-udel]");
+  const el = e.target.closest("[data-view],[data-gza],[data-open],[data-act],[data-goto],[data-evz],[data-delz],[data-dels],[data-delhol],[data-delfarbe],[data-addabs],[data-abs],[data-pl],[data-calmode],[data-calpreset],[data-ausent],[data-provz],[data-reply],[data-calnav],[data-calday],[data-ustat],[data-udel]");
   if (!el) return; if (e.target.closest("[data-stop]") && !el.closest("[data-stop]")) return;
   const d = el.dataset;
-  if (d.ausent) { const [id, v] = d.ausent.split("|"); if (!can("auftraege")) return; const L = id === "all" ? ausDone() : [db.auftraege.find(x => x.id === id)].filter(Boolean); L.forEach(a => { a.ausSenden = false; a.ausEntscheid = v === "undo" ? "" : v; a.ausDatum = v === "undo" ? "" : todayS(); }); save(); return render(); }
+  if (d.ausent) { const [id, v] = d.ausent.split("|"); if (!can("auftraege")) return; const L = id === "all" ? ausDone() : [db.auftraege.find(x => x.id === id)].filter(Boolean); L.forEach(a => { a.ausSenden = false; a.ausEntscheid = v === "undo" ? "" : v; a.ausDatum = v === "undo" ? "" : todayS(); if (v !== "undo") sendMsg({ auftragId: a.id, typ: "ausmass", text: v === "detail" ? "Ausmesser: Auftrag neu markiert – Gemäss Detailpläne zeichnen" : "Ausmesser: Kein Ausmass" }); }); save(); return render(); }
   if (d.view) { e.preventDefault(); return go(d.view); }
   if (d.gza) { ui.gza = d.gza; return render(); }
   if (d.pl !== undefined) { ui.planOff = d.pl === "0" ? 0 : ui.planOff + +d.pl; return render(); }
@@ -1426,6 +1446,7 @@ document.addEventListener("click", e => {
   if (d.calpreset) { ui.calTypes = { ...CAL_PRESET[d.calpreset] }; return render(); }
   if (d.provz !== undefined) { ui.provZ = d.provz; return render(); }
   if (d.calnav !== undefined) { const n = +d.calnav; if (!n) ui.calDate = todayS(); else if (ui.calMode === "monat") { const x = toD(ui.calDate || todayS()); ui.calDate = toS(new Date(x.getFullYear(), x.getMonth() + n, 1, 12)); } else ui.calDate = addDays(ui.calDate || todayS(), n * (ui.calMode === "woche" && !isMobile() ? 7 : 1)); return render(); }
+  if (d.reply) { ui.replyTo = d.reply; return render(); }
   if (d.open) return openOrder(d.open);
   if (d.calday) { ui.calDate = d.calday; if (!isMobile()) ui.calMode = "tag"; return render(); }
   if (d.addabs) return openAbs(d.addabs);
@@ -1445,6 +1466,8 @@ document.addEventListener("click", e => {
     case "doImport": doImport(); break;
     case "cancelImport": ui.imp = null; render(); break;
     case "showAll": Object.assign(ui, { statusF: "", ampel: "", zeichner: "", standort: "", q: "", gza: "alle" }); render(); break;
+    case "msgSend": { const txt = ($("#msgTxt")?.value || "").trim(); if (!txt) return toast("Bitte Text eingeben."); sendMsg({ an: $("#msgTo")?.value || "", auftragId: $("#msgAuf")?.value || "", text: txt }); ui.replyTo = null; toast("Nachricht gesendet"); break; }
+    case "msgCancel": ui.replyTo = null; break;
     case "addZ": if (!need("zeichner")) break; db.zeichner.push({ id: uid(), nr: "", name: "Neuer Zeichner", raw: "", standortId: db.standorte[0]?.id, pensum: 100, stdTag: db.settings.defaultStdTag, abwesend: [], aktiv: true }); save(); render(); break;
     case "addS": if (!need("einstellungen")) break; db.standorte.push({ id: uid(), name: "Neuer Standort", farbe: "#9FC5E8", prodKap: 200 }); save(); render(); break;
     case "addHol": if (!need("einstellungen")) break; db.settings.holidays.push({ name: "Feiertag", von: todayS(), bis: todayS() }); save(); render(); break;
