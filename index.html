@@ -473,7 +473,7 @@ const PRESETS = {
   lesen: { name: "Nur lesen", views: { ...allTrue(VIEW_KEYS), data: false }, edit: {}, nurEigene: false }
 };
 let me = { admin: true, local: true, email: "", rechte: { views: allTrue(VIEW_KEYS), edit: allTrue(EDIT_KEYS) } };
-const canView = v => me.admin || (v === "users" ? false : !!me.rechte?.views?.[v]);
+const canView = v => me.admin || (v === "users" ? false : v === "nachrichten" ? true : !!me.rechte?.views?.[v]);
 const can = k => me.admin || !!me.rechte?.edit?.[k];
 function need(k) { if (can(k)) return true; toast("Dafür hast du keine Berechtigung."); return false; }
 
