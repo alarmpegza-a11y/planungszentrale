@@ -358,7 +358,7 @@ dialog footer .left{margin-right:auto}
    (ohne Anmeldung). Für den Betrieb mit Login die Konfiguration aus der
    Firebase-Konsole einsetzen und die Datei firestore.rules veröffentlichen.
    ===================================================================== */
-const FIREBASE_CONFIG = { apiKey: "AIzaSyCQMYw8X3XwWmkel436gFVyeHEqUBL5Z44", authDomain: "froh-tech.firebaseapp.com", projectId: "froh-tech", storageBucket: "froh-tech.firebasestorage.app", messagingSenderId: "921872808969", appId: "1:921872808969:web:544ad0cc5ac3310a5f0cd8" };
+const FIREBASE_CONFIG = { apiKey: "AIzaSyAFeDklZlUt9K197eY2Z6FMjzlEiKy18oM", authDomain: "pe-kalender-alle-gruppen.firebaseapp.com", projectId: "pe-kalender-alle-gruppen", storageBucket: "pe-kalender-alle-gruppen.firebasestorage.app", messagingSenderId: "993655186874", appId: "1:993655186874:web:6f55bdc99680ab62e1e983" };
 const ADMIN_EMAIL = "r.felber@pe-fabrikation.ch";
 const DOMAIN = "pe-fabrikation.ch";
 const FB_VER = "10.12.2";
@@ -522,7 +522,7 @@ function scheduleRender() { clearTimeout(rT); rT = setTimeout(() => { if (fbRead
 async function fbStart() {
   const base = "https://www.gstatic.com/firebasejs/" + FB_VER + "/";
   const [A, AU, F] = await Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]);
-  const app = A.initializeApp(FIREBASE_CONFIG); const auth = AU.getAuth(app); const fs = F.getFirestore(app);
+  const app = A.initializeApp(FIREBASE_CONFIG); const auth = AU.getAuth(app); const fs = F.getFirestore(app, "planungszentrale");
   FB = { app, auth, fs, AU, F, unsub: [] };
   AU.onAuthStateChanged(auth, user => handleAuth(user).catch(e => { console.error(e); FB.unsub.forEach(u => u()); FB.unsub = []; gate("login", user?.email || "", "Anmeldung fehlgeschlagen: " + (e.code || e.message), true); }));
   async function handleAuth(user) {
