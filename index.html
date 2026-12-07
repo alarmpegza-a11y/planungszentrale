@@ -820,23 +820,54 @@ const myZid = () => me.rechte?.zeichnerId || "";
 const myName = () => me.local ? "Lokal" : (zName(myZid()) || me.email || "");
 const isMgr = () => !!(me.admin || me.local);
 const ADMIN_NAME = "Ramon Felber";
+const allUsers = () => { try { return users || []; } catch { return []; } };
+const prettyName = s => { s = String(s || ""); if (s.toLowerCase() === ADMIN_EMAIL) return ADMIN_NAME; if (!s.includes("@")) return s; const p = s.split("@")[0].split(/[._-]+/).filter(Boolean).map(w => w.length === 1 ? w.toUpperCase() + "." : w[0].toUpperCase() + w.slice(1)); return p.join(" ") || s; };
+const senderName = n => prettyName(n.vonName);
+function userName(uid) {
+  if (!uid) return "";
+  const u = allUsers().find(x => x.uid === uid);
+  if (u) { const z = u.rechte?.zeichnerId; return (z && zName(z)) || prettyName(u.email); }
+  const m = (db.nachrichten || []).find(n => n.vonUid === uid); return m ? senderName(m) : "?";
+}
+const toMe = n => n.anUid ? n.anUid === me.uid : n.an ? (n.an !== "admin" && !!myZid() && n.an === myZid()) : true;
 function msgVisible(n) {
   if (isMgr() || n.vonUid === me.uid) return true;
-  if (n.thread) {
-    if (n.an === "admin") return false;
-    const r = (db.nachrichten || []).find(x => x.id === n.thread);
-    return (!n.an || n.an === myZid()) && (!r || !r.an || r.an === myZid() || r.vonUid === me.uid);
-  }
-  return !n.an || n.an === myZid();
+  if (n.an === "admin" || !toMe(n)) return false;
+  if (n.thread) { const r = (db.nachrichten || []).find(x => x.id === n.thread); if (r && !(r.vonUid === me.uid || (r.an !== "admin" && toMe(r)))) return false; }
+  return true;
 }
-const anLabel = n => n.an === "admin" ? ADMIN_NAME : n.an ? (zName(n.an) || "?") : n.thread ? "Alle Empfänger" : "Alle";
+const anLabel = n => n.an === "admin" ? ADMIN_NAME : n.anUid ? userName(n.anUid) : n.an ? (zName(n.an) || "?") : n.thread ? "alle" : "alle Zeichner";
 function nachrOf() { return (db.nachrichten || []).filter(msgVisible).sort((x, y) => (y.at || "").localeCompare(x.at || "")); }
-document.addEventListener("input", e => { const el = e.target.closest?.("[data-draft]"); if (el) (ui.drafts ||= {})[el.dataset.draft] = el.value; });
-function sendMsg(o) { db.nachrichten ||= []; const n = { id: uid(), at: new Date().toISOString(), vonUid: me.uid || "local", vonName: myName(), vonZid: myZid(), an: "", thread: "", auftragId: "", typ: "text", text: "", ...o }; db.nachrichten.push(n); save(); return n; }
+const threadOf = n => n.thread && (db.nachrichten || []).some(r => r.id === n.thread) ? n.thread : n.id;
+document.addEventListener("input", e => {
+  const el = e.target.closest?.("[data-draft]"); if (!el) return;
+  (ui.drafts ||= {})[el.dataset.draft] = el.value;
+  if (el.closest(".chat-input")) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 140) + "px"; }
+});
+document.addEventListener("focusin", e => { ui.chatFocus = !!e.target.closest?.("[data-draft]"); });
+document.addEventListener("keydown", e => {
+  const ta = e.target.closest?.("textarea[data-draft]");
+  if (!ta || ta.dataset.draft === "_new" || e.key !== "Enter" || e.shiftKey || isMobile()) return;
+  e.preventDefault(); document.querySelector(`[data-act="threadSend"][data-thread="${ta.dataset.draft}"]`)?.click();
+});
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-chatsel]");
+  if (c) { ui.chatSel = c.dataset.chatsel; ui.chatNew = false; ui.chatFocus = !!ui.chatSel; return render(); }
+  if (e.target.closest("[data-chatnew]")) { ui.chatNew = true; ui.chatSel = ""; return render(); }
+});
+function sendMsg(o) { db.nachrichten ||= []; const n = { id: uid(), at: new Date().toISOString(), vonUid: me.uid || "local", vonName: myName(), vonZid: myZid(), an: "", anUid: "", thread: "", auftragId: "", typ: "text", text: "", ...o }; db.nachrichten.push(n); save(); return n; }
 const nachrKey = () => "nachrRead:" + (me.uid || "local");
 const nachrLastRead = () => localStorage.getItem(nachrKey()) || "";
 function setNachrRead(v) { if (v && v > nachrLastRead()) localStorage.setItem(nachrKey(), v); }
-function nachrUnread() { const r = nachrLastRead(); return nachrOf().filter(n => n.vonUid !== me.uid && n.at > r).length; }
+const readTKey = () => "nachrReadT:" + (me.uid || "local");
+const readMap = () => { try { return JSON.parse(localStorage.getItem(readTKey()) || "{}"); } catch { return {}; } };
+function markThreadRead(id, at) {
+  const m = readMap(); if (!at || (m[id] && m[id] >= at)) return; m[id] = at;
+  const k = Object.keys(m); if (k.length > 400) k.sort((a, b) => String(m[a]).localeCompare(String(m[b]))).slice(0, k.length - 400).forEach(x => delete m[x]);
+  localStorage.setItem(readTKey(), JSON.stringify(m));
+}
+const isUnread = (n, m = readMap()) => n.vonUid !== me.uid && n.at > (m[threadOf(n)] || nachrLastRead());
+function nachrUnread() { const m = readMap(); return nachrOf().filter(n => isUnread(n, m)).length; }
 function openShare(id) {
   const a = db.auftraege.find(x => x.id === id); if (!a || !isMgr()) return; ui.shareId = id;
   let dlg = document.getElementById("shareDlg");
@@ -845,46 +876,101 @@ function openShare(id) {
   const pre = [a.nr, objName(a), a.liefer ? "Lieferung " + fmtD(a.liefer) : "", a.elemente ? a.elemente + " ELE" : ""].filter(Boolean).join(" · ");
   dlg.innerHTML = `<div style="padding:18px;display:grid;gap:10px"><h3 style="margin:0">Auftrag teilen</h3><div style="font-size:13px;color:var(--ink-2)">${esc(pre)}</div>
     <label>An<select id="shareTo"><option value="">Alle Zeichner</option>${zopts}</select></label>
-    <label>Text<textarea id="shareTxt" style="min-height:80px;font-family:inherit" placeholder="z.B. bitte zeichnen bis Freitag">${""}</textarea></label>
+    <label>Text<textarea id="shareTxt" style="min-height:80px;font-family:inherit" placeholder="z.B. bitte zeichnen bis Freitag"></textarea></label>
     <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" data-act="shareCancel">Abbrechen</button><button class="btn primary" type="button" data-act="shareSend">Senden</button></div></div>`;
   dlg.showModal();
 }
+const CHAT_CSS = `<style>
+.chat{display:grid;grid-template-columns:320px minmax(0,1fr);height:calc(100vh - 170px);min-height:440px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.chat-list{border-right:1px solid var(--line);overflow:auto;min-width:0}
+.chat-lhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.chat-item{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
+.chat-item:hover{background:rgba(127,127,127,.08)}.chat-item.sel{background:rgba(37,211,102,.12)}
+.chat .av{width:40px;height:40px;border-radius:50%;background:#25d366;color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.ci-main{min-width:0;flex:1}.ci-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.ci-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-time{font-size:11px;color:var(--ink-3);flex:none}.ci-time.u{color:#25d366;font-weight:700}
+.ci-prev{font-size:12.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ci-badge{background:#25d366;color:#fff;border-radius:10px;font-size:11px;min-width:20px;height:20px;padding:0 6px;display:grid;place-items:center;font-weight:700;flex:none}
+.chat-pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:rgba(127,127,127,.07)}
+.chat-head{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;background:var(--surface)}
+.chat-body{flex:1;overflow:auto;padding:14px 5%;display:flex;flex-direction:column;gap:3px;min-height:0}
+.bub{max-width:min(75%,560px);padding:6px 9px 4px;border-radius:9px;box-shadow:0 1px 1px rgba(0,0,0,.15);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.35;margin-top:2px}
+.bub.in{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-top-left-radius:2px}
+.bub.out{align-self:flex-end;background:#005c4b;color:#e9edef;border-top-right-radius:2px}
+.bub .who{font-size:12.5px;font-weight:700;color:#06a77d;margin-bottom:1px}
+.bub .to{font-size:11px;opacity:.75;margin-bottom:2px}
+.bub .tm{font-size:10.5px;opacity:.7;text-align:right;margin-top:1px}
+.chat .day{align-self:center;font-size:11.5px;background:var(--surface);border:1px solid var(--line);padding:3px 12px;border-radius:8px;margin:10px 0 4px;color:var(--ink-3)}
+.unread-sep{align-self:center;font-size:11.5px;background:rgba(37,211,102,.2);padding:3px 12px;border-radius:8px;margin:8px 0 4px}
+.chat-input{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--surface);align-items:flex-end}
+.chat-input textarea{flex:1;resize:none;height:42px;min-height:42px;max-height:140px;border-radius:21px;padding:10px 16px;font-family:inherit;font-size:14px;line-height:1.35}
+.chat-input .chat-to{max-width:170px;height:42px;border-radius:21px}
+.chat .send{width:42px;height:42px;border-radius:50%;background:#25d366;border:0;color:#fff;font-size:18px;cursor:pointer;flex:none;display:grid;place-items:center}
+.chat .send:hover{filter:brightness(1.08)}
+.chat-empty{margin:auto;text-align:center;color:var(--ink-3);padding:20px}
+.chat-new{flex:1;overflow:auto;padding:16px;display:grid;gap:10px;align-content:start}
+.chat-new select,.chat-new textarea{width:100%}
+@media (max-width:760px){.chat{grid-template-columns:1fr;height:calc(100vh - 150px)}.chat.has-sel .chat-list{display:none}.chat:not(.has-sel) .chat-pane{display:none}.bub{max-width:85%}.chat-body{padding:10px}.chat-input .chat-to{max-width:110px}}
+</style>`;
 function rNachr() {
-  const L = nachrOf(); const prevRead = nachrLastRead(); setNachrRead(L[0]?.at);
-  const all = db.nachrichten || [];
-  const roots = L.filter(n => !n.thread || !all.some(r => r.id === n.thread));
-  const repl = id => L.filter(n => n.thread === id).sort((x, y) => (x.at || "").localeCompare(y.at || ""));
-  const last = r => { const rr = repl(r.id); return rr.length ? rr[rr.length - 1].at : r.at; };
-  roots.sort((x, y) => String(last(y)).localeCompare(String(last(x))));
-  const ts = n => `${fmtD(String(n.at).slice(0, 10))} ${String(n.at).slice(11, 16)}`;
-  const isNew = n => n.at > prevRead && n.vonUid !== me.uid;
-  const neuChip = `<span class="chip" style="background:var(--ok);color:#fff">NEU</span>`;
-  const bubble = n => { const mine = n.vonUid === me.uid; return `<div style="margin:6px ${mine ? "0 0 40px" : "40px 0 0"};padding:8px 10px;border-radius:10px;background:${mine ? "rgba(80,140,255,.14)" : "rgba(127,127,127,.10)"};${isNew(n) ? "border-left:3px solid var(--ok)" : ""}"><div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink-3)">${isNew(n) ? neuChip : ""}<b style="color:var(--ink)">${esc(n.vonName)}</b><span>→ ${esc(anLabel(n))}</span><span>${ts(n)}</span></div><div style="margin-top:2px;white-space:pre-wrap">${esc(n.text)}</div></div>`; };
-  const card = r => {
-    const a = db.auftraege.find(x => x.id === r.auftragId); const rr = repl(r.id);
-    const partners = [...new Map(rr.filter(n => n.vonUid !== me.uid && n.vonZid).map(n => [n.vonZid, n.vonName])).entries()];
-    if (r.vonUid !== me.uid && r.vonZid && !partners.some(p => p[0] === r.vonZid)) partners.unshift([r.vonZid, r.vonName]);
-    const lastP = [...rr].reverse().find(n => n.vonUid !== me.uid && n.vonZid)?.vonZid || "";
-    const tgt = isMgr()
-      ? `<select data-thto="${r.id}" style="max-width:220px">${r.an && r.an !== "admin" ? `<option value="${r.an}">An ${esc(zName(r.an))}</option>` : `<option value="">An alle Empfänger</option>${partners.map(([z, nm]) => `<option value="${z}" ${z === lastP ? "selected" : ""}>An ${esc(nm)}</option>`).join("")}`}</select>`
-      : `<span class="muted" style="font-size:12px">Antwort geht an ${ADMIN_NAME}</span>`;
-    return `<div class="panel" style="margin:0;${isNew(r) || rr.some(isNew) ? "border-left:3px solid var(--ok)" : ""}">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink-3)">${isNew(r) ? neuChip : ""}<b style="color:var(--ink)">${esc(r.vonName)}</b><span>→ ${esc(anLabel(r))}</span><span>${ts(r)}</span>${r.typ === "ausmass" ? `<span class="chip">Ausmass</span>` : r.typ === "teilen" ? `<span class="chip">Auftrag</span>` : ""}${rr.length ? `<span>· ${rr.length} Antwort${rr.length > 1 ? "en" : ""}</span>` : ""}</div>
-      ${a ? `<div style="margin-top:4px"><span data-open="${a.id}" style="font-weight:600;cursor:pointer;text-decoration:underline">${esc(a.nr || "")} ${esc(objName(a))}</span></div>` : ""}
-      <div style="margin-top:4px;white-space:pre-wrap">${esc(r.text)}</div>
-      ${rr.length ? `<div style="margin-top:8px;padding-left:10px;border-left:2px solid var(--line)">${rr.map(bubble).join("")}</div>` : ""}
-      <div style="display:flex;gap:6px;align-items:flex-end;margin-top:8px;flex-wrap:wrap"><textarea data-draft="${r.id}" style="flex:1;min-width:200px;min-height:38px;font-family:inherit" placeholder="Antworten …">${esc(ui.drafts?.[r.id] || "")}</textarea>${tgt}<button class="btn small primary" data-act="threadSend" data-thread="${r.id}">Senden</button></div></div>`;
+  const L = nachrOf(); const m = readMap(); const all = db.nachrichten || []; const mob = isMobile();
+  const byT = new Map(); L.forEach(n => { const t = threadOf(n); if (!byT.has(t)) byT.set(t, []); byT.get(t).push(n); });
+  const chats = [...byT.entries()].map(([id, arr]) => { arr.sort((x, y) => (x.at || "").localeCompare(y.at || "")); const root = all.find(r => r.id === id) || arr[0]; return { id, root, msgs: arr, last: arr[arr.length - 1], unread: arr.filter(n => isUnread(n, m)).length }; })
+    .sort((x, y) => String(y.last.at).localeCompare(String(x.last.at)));
+  if (ui.chatSel && !chats.some(c => c.id === ui.chatSel)) ui.chatSel = "";
+  if (!isMgr()) ui.chatNew = false;
+  if (!ui.chatSel && !ui.chatNew && !mob && chats.length) ui.chatSel = chats[0].id;
+  const loc = at => { const d = new Date(at); return isNaN(d) ? null : d; };
+  const tm = at => { const d = loc(at); return d ? d.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" }) : ""; };
+  const dayLbl = at => { const d = loc(at); if (!d) return ""; const s = toS(d); return s === todayS() ? "Heute" : s === addDays(todayS(), -1) ? "Gestern" : fmtD(s); };
+  const listTime = at => { const d = loc(at); return d && toS(d) === todayS() ? tm(at) : dayLbl(at); };
+  const title = c => { const r = c.root; if (r.vonUid === me.uid) return "An " + anLabel(r); return (r.typ === "ausmass" ? "Ausmass · " : "") + senderName(r); };
+  const initials = s => String(s).replace(/^(An|Ausmass ·) /, "").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
+  const item = c => {
+    const t = title(c); const a = db.auftraege.find(x => x.id === c.root.auftragId);
+    const prev = (c.last.vonUid === me.uid ? "Du: " : (c.msgs.length > 1 || c.last !== c.root) && isMgr() ? senderName(c.last) + ": " : "") + (c.last.text || "");
+    return `<div class="chat-item ${c.id === ui.chatSel ? "sel" : ""}" data-chatsel="${c.id}"><div class="av">${esc(initials(t))}</div><div class="ci-main"><div class="ci-top"><span class="ci-name">${esc(t)}</span><span class="ci-time ${c.unread ? "u" : ""}">${listTime(c.last.at)}</span></div><div class="ci-top"><span class="ci-prev">${a ? `<b>${esc(a.nr || "")}</b> · ` : ""}${esc(prev)}</span>${c.unread ? `<span class="ci-badge">${c.unread}</span>` : ""}</div></div></div>`;
   };
-  const aufs = visible().slice().sort((x, y) => String(x.nr || "").localeCompare(String(y.nr || "")));
-  const zopts = db.zeichner.filter(z => z.aktiv).map(z => `<option value="${z.id}">${esc(z.name)}</option>`).join("");
-  const compose = isMgr() ? `<div class="panel"><div class="panel-head"><h2>Neue Nachricht</h2></div>
-     <div class="filters" style="margin:0"><select id="msgTo"><option value="">An alle Zeichner</option>${zopts}</select>
-     <select id="msgAuf"><option value="">Kein Auftrag</option>${aufs.map(a => `<option value="${a.id}">${esc(a.nr || "")} ${esc(objName(a))}</option>`).join("")}</select></div>
-     <textarea id="msgTxt" data-draft="_new" style="width:100%;min-height:60px;margin-top:8px;font-family:inherit" placeholder="Text eingeben …">${esc(ui.drafts?._new || "")}</textarea>
-     <div style="text-align:right;margin-top:6px"><button class="btn primary" data-act="msgSend">Senden</button></div></div>`
-    : `<div class="hint" style="margin:0 0 8px">Nachrichten von ${ADMIN_NAME}. Antworte direkt unter der Nachricht – deine Antwort geht nur an ${ADMIN_NAME}.</div>`;
-  return compose + `<div class="cards" style="margin-top:12px">${roots.length ? roots.map(card).join("") : `<div class="panel empty">Keine Nachrichten.</div>`}</div>`;
+  const back = mob ? `<button class="btn small" data-chatsel="" aria-label="Zurück">‹</button>` : "";
+  let pane;
+  if (ui.chatNew) {
+    const aufs = visible().slice().sort((x, y) => String(x.nr || "").localeCompare(String(y.nr || "")));
+    const zopts = db.zeichner.filter(z => z.aktiv).map(z => `<option value="z:${z.id}">${esc(z.name)}</option>`).join("");
+    const us = allUsers().filter(u => u.status === "aktiv" && u.email !== ADMIN_EMAIL);
+    pane = `<div class="chat-head">${back}<div class="av">+</div><b>Neue Nachricht</b></div>
+      <div class="chat-new"><label>An<select id="msgTo"><option value="">Alle Zeichner</option>${zopts ? `<optgroup label="Zeichner">${zopts}</optgroup>` : ""}${us.length ? `<optgroup label="Benutzer">${us.map(u => `<option value="u:${u.uid}">${esc(userName(u.uid))}</option>`).join("")}</optgroup>` : ""}</select></label>
+      <label>Auftrag (optional)<select id="msgAuf"><option value="">Kein Auftrag</option>${aufs.map(a => `<option value="${a.id}">${esc(a.nr || "")} ${esc(objName(a))}</option>`).join("")}</select></label>
+      <textarea id="msgTxt" data-draft="_new" style="min-height:120px;font-family:inherit" placeholder="Nachricht …">${esc(ui.drafts?._new || "")}</textarea>
+      <div style="display:flex;justify-content:flex-end;gap:8px">${chats.length ? `<button class="btn" data-chatsel="${mob ? "" : chats[0].id}">Abbrechen</button>` : ""}<button class="btn primary" data-act="msgSend">Senden</button></div></div>`;
+  } else if (ui.chatSel) {
+    const c = chats.find(x => x.id === ui.chatSel); const r = c.root; const a = db.auftraege.find(x => x.id === r.auftragId); const t = title(c);
+    const sub = r.vonUid === me.uid ? "" : isMgr() ? "an " + anLabel(r) : "";
+    const firstU = c.msgs.find(n => isUnread(n, m)); let lastDay = "";
+    const body = c.msgs.map(n => {
+      const mine = n.vonUid === me.uid; let h = ""; const d = dayLbl(n.at);
+      if (d !== lastDay) { h += `<div class="day">${d}</div>`; lastDay = d; }
+      if (n === firstU) h += `<div class="unread-sep">${c.unread} ungelesene Nachricht${c.unread > 1 ? "en" : ""}</div>`;
+      const to = mine && isMgr() && n.thread && (n.anUid || (n.an && n.an !== "admin")) ? `<div class="to">→ ${esc(anLabel(n))}</div>` : "";
+      return h + `<div class="bub ${mine ? "out" : "in"}">${mine ? "" : `<div class="who">${esc(senderName(n))}</div>`}${to}${n.typ === "ausmass" ? `<span class="chip" style="margin-bottom:3px">Ausmass</span>\n` : ""}${esc(n.text)}<div class="tm">${tm(n.at)}</div></div>`;
+    }).join("");
+    let tgt = "";
+    if (isMgr()) {
+      const parts = [...new Map(c.msgs.filter(n => n.vonUid && n.vonUid !== me.uid).map(n => [n.vonUid, senderName(n)])).entries()];
+      const lastP = [...c.msgs].reverse().find(n => n.vonUid && n.vonUid !== me.uid)?.vonUid || "";
+      tgt = `<select data-thto="${c.id}" class="chat-to" title="Empfänger"><option value="all">${r.vonUid === me.uid ? "An " + esc(anLabel(r)) : "An alle"}</option>${parts.map(([u, nm]) => `<option value="u:${u}" ${u === lastP ? "selected" : ""}>An ${esc(nm)}</option>`).join("")}</select>`;
+    }
+    pane = `<div class="chat-head">${back}<div class="av">${esc(initials(t))}</div><div style="min-width:0;flex:1"><div class="ci-name">${esc(t)}</div><div class="ci-prev">${esc(sub)}${a ? `${sub ? " · " : ""}<span data-open="${a.id}" style="text-decoration:underline;cursor:pointer">${esc(a.nr || "")} ${esc(objName(a))}</span>` : ""}</div></div></div>
+      <div class="chat-body" id="chatBody">${body}</div>
+      <div class="chat-input">${tgt}<textarea data-draft="${c.id}" rows="1" placeholder="${isMgr() ? "Nachricht" : "Antwort an " + ADMIN_NAME}">${esc(ui.drafts?.[c.id] || "")}</textarea><button class="send" data-act="threadSend" data-thread="${c.id}" title="Senden" aria-label="Senden">➤</button></div>`;
+    markThreadRead(c.id, c.last.at);
+  } else pane = `<div class="chat-empty">${chats.length ? "Chat auswählen" : "Noch keine Nachrichten."}${isMgr() ? `<br><button class="btn primary" data-chatnew style="margin-top:10px">Neue Nachricht</button>` : ""}</div>`;
+  const listHead = `<div class="chat-lhead"><b>Chats</b>${isMgr() ? `<button class="btn small primary" data-chatnew>+ Neue Nachricht</button>` : ""}</div>`;
+  const hint = isMgr() ? "" : `<div class="hint" style="margin:0 0 8px">Nachrichten von ${ADMIN_NAME}. Du kannst nur antworten – deine Antwort geht nur an ${ADMIN_NAME}.</div>`;
+  setTimeout(() => { const b = document.getElementById("chatBody"); if (b) b.scrollTop = b.scrollHeight; const ta = ui.chatSel && document.querySelector(`textarea[data-draft="${ui.chatSel}"]`); if (ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; if (ui.chatFocus && !mob) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } } }, 0);
+  return CHAT_CSS + hint + `<div class="chat ${ui.chatSel || ui.chatNew ? "has-sel" : ""}"><div class="chat-list">${listHead}${chats.map(item).join("") || `<div class="chat-empty">Keine Nachrichten.</div>`}</div><div class="chat-pane">${pane}</div></div>`;
 }
+
 /* ================= Wochenplanung ================= */
 function rPlan() {
   const t = todayS(); const nowMon = monday(t); const mob = isMobile(); const W = weeks(mob ? 1 : 6, ui.planOff);
@@ -1533,9 +1619,9 @@ document.addEventListener("click", e => {
     case "doImport": doImport(); break;
     case "cancelImport": ui.imp = null; render(); break;
     case "showAll": Object.assign(ui, { statusF: "", ampel: "", zeichner: "", standort: "", q: "", gza: "alle" }); render(); break;
-    case "msgSend": { if (!isMgr()) break; const txt = ($("#msgTxt")?.value || "").trim(); if (!txt) return toast("Bitte Text eingeben."); if (ui.drafts) delete ui.drafts._new; sendMsg({ an: $("#msgTo")?.value || "", auftragId: $("#msgAuf")?.value || "", text: txt }); ui.replyTo = null; toast("Nachricht gesendet"); break; }
+    case "msgSend": { if (!isMgr()) break; const txt = ($("#msgTxt")?.value || "").trim(); if (!txt) return toast("Bitte Text eingeben."); const to = $("#msgTo")?.value || ""; const n = sendMsg({ an: to.startsWith("z:") ? to.slice(2) : "", anUid: to.startsWith("u:") ? to.slice(2) : "", auftragId: $("#msgAuf")?.value || "", text: txt }); if (ui.drafts) delete ui.drafts._new; ui.chatNew = false; ui.chatSel = n.id; toast("Nachricht gesendet"); render(); break; }
     case "msgCancel": ui.replyTo = null; break;
-    case "threadSend": { const r = (db.nachrichten || []).find(n => n.id === d.thread); const ta = document.querySelector(`[data-draft="${d.thread}"]`); const txt = (ta?.value || "").trim(); if (!r || !txt) return toast("Bitte Text eingeben."); const an = isMgr() ? (document.querySelector(`[data-thto="${d.thread}"]`)?.value ?? "") : "admin"; sendMsg({ thread: r.id, an, auftragId: r.auftragId || "", typ: "antwort", text: txt }); if (ui.drafts) delete ui.drafts[d.thread]; toast("Antwort gesendet"); render(); break; }
+    case "threadSend": { const r = (db.nachrichten || []).find(n => n.id === d.thread); const ta = document.querySelector(`textarea[data-draft="${d.thread}"]`); const txt = (ta?.value || "").trim(); if (!r || !txt) return; let o; if (isMgr()) { const v = document.querySelector(`[data-thto="${d.thread}"]`)?.value || "all"; o = v.startsWith("u:") ? { an: "", anUid: v.slice(2) } : r.vonUid === me.uid ? { an: r.an || "", anUid: r.anUid || "" } : { an: "", anUid: "" }; } else o = { an: "admin", anUid: "" }; sendMsg({ thread: r.id, ...o, auftragId: r.auftragId || "", typ: "antwort", text: txt }); if (ui.drafts) delete ui.drafts[d.thread]; ui.chatFocus = true; render(); break; }
     case "shareSend": { if (!isMgr()) break; const a = db.auftraege.find(x => x.id === ui.shareId); const txt = ($("#shareTxt")?.value || "").trim(); if (!a) return; sendMsg({ an: $("#shareTo")?.value || "", auftragId: a.id, typ: "teilen", text: txt || "Auftrag geteilt" }); $("#shareDlg")?.close(); toast("Auftrag geteilt"); break; }
     case "shareCancel": $("#shareDlg")?.close(); break;
     case "addZ": if (!need("zeichner")) break; db.zeichner.push({ id: uid(), nr: "", name: "Neuer Zeichner", raw: "", standortId: db.standorte[0]?.id, pensum: 100, stdTag: db.settings.defaultStdTag, abwesend: [], aktiv: true }); save(); render(); break;
