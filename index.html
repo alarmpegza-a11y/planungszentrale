@@ -556,8 +556,8 @@ function fbSubscribe() {
   }, e => { console.error(e); toast("Keine Leseberechtigung für " + name); fbReady[name] = true; scheduleRender(); }));
   coll("zeichner", "zeichner");
   coll("auftraege", "auftraege", !me.admin && me.rechte?.nurEigene ? F.query(F.collection(fs, "auftraege"), F.where("zeichnerId", "==", me.rechte.zeichnerId || "-")) : null);
-  db.nachrichten ||= []; coll("nachrichten", "nachrichten");
-  coll("logs", "importLog");
+  db.nachrichten ||= []; coll("nachrichten", "nachrichten", F.query(F.collection(fs, "nachrichten"), F.orderBy("at", "desc"), F.limit(300)));
+  coll("logs", "importLog", F.query(F.collection(fs, "logs"), F.orderBy("at", "desc"), F.limit(30)));
   if (me.admin) FB.unsub.push(F.onSnapshot(F.collection(fs, "users"), s => { users = s.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => (a.status === "wartet" ? -1 : 1) - (b.status === "wartet" ? -1 : 1) || a.email.localeCompare(b.email)); if (ui.view === "users" || ui.view === "overview") scheduleRender(); }));
 }
 let users = [];
@@ -776,11 +776,22 @@ function prioFiltered(C) {
   L.sort((x, y) => String(sortKey(x, ui.sort)).localeCompare(String(sortKey(y, ui.sort))));
   return L;
 }
+const dismissKey = () => "nachrDismiss:" + (me.uid || "local");
+const dismissedSet = () => new Set(JSON.parse(localStorage.getItem(dismissKey()) || "[]"));
+function dismissMsg(id) { const s = dismissedSet(); s.add(id); localStorage.setItem(dismissKey(), JSON.stringify([...s].slice(-300))); }
+function ausNotes() {
+  const cut = addDays(todayS(), -14), dis = dismissedSet();
+  return (db.nachrichten || []).filter(n => n.typ === "ausmass" && !dis.has(n.id) && String(n.at).slice(0, 10) >= cut).sort((x, y) => (y.at || "").localeCompare(x.at || "")).slice(0, 15);
+}
+function rAusNotes() {
+  const N = ausNotes(); if (!N.length) return "";
+  return `<div style="display:grid;gap:6px;margin-bottom:12px">${N.map(n => { const a = db.auftraege.find(x => x.id === n.auftragId); return `<div class="panel" style="margin:0;padding:8px 12px;border-left:3px solid var(--warn);display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Vom Ausmesser zurückgesendet:</b><span>${a ? esc((a.nr || "") + " " + objName(a)) : ""}</span><span style="color:var(--ink-3)">${esc(n.text)}</span><span class="spacer"></span>${a ? `<button class="btn small" data-open="${a.id}">Auftrag öffnen</button>` : ""}<button class="btn small" data-dismiss="${n.id}" title="Ausblenden">×</button></div>`; }).join("")}</div>`;
+}
 function rPrio(C) {
   const L = prioFiltered(C);
   const sumZ = L.reduce((s, x) => s + (isOpen(x.a) ? x.c.zStd : 0), 0), sumT = L.reduce((s, x) => s + (isAktiv(x.a) ? hTot(x.a) : 0), 0), sumE = L.reduce((s, x) => s + (isAktiv(x.a) ? +x.a.elemente || 0 : 0), 0);
   const nErl = C.L.filter(x => x.a.status === "erledigt").length;
-  return `<div class="filters">
+  return `${rAusNotes()}<div class="filters">
     <input type="search" id="q" placeholder="Suchen: Nr., Objekt, Kunde, Ort" value="${esc(ui.q)}" style="flex:1 1 220px">
     <select id="fSort" title="Sortieren">${SORTS.map(s => `<option value="${s[0]}" ${ui.sort === s[0] ? "selected" : ""}>Sortieren: ${s[1]}</option>`).join("")}</select>
     <select id="fStatus"><option value="aktiv" ${ui.statusF === "aktiv" ? "selected" : ""}>Alle aktiven</option><option value="offen" ${ui.statusF === "offen" ? "selected" : ""}>Zeichner-Arbeit offen</option>${STATUS.map(s => `<option value="${s[0]}" ${ui.statusF === s[0] ? "selected" : ""}>${s[1]}</option>`).join("")}<option value="" ${ui.statusF === "" ? "selected" : ""}>Alle inkl. erledigt</option></select>
@@ -799,7 +810,7 @@ function rAusmass() {
   return `<div class="filters"><select id="fAusSort">${SORTS.filter(s => s[0] !== "status").map(s => `<option value="${s[0]}" ${ui.ausSort === s[0] ? "selected" : ""}>Sortieren: ${s[1]}</option>`).join("")}</select>${can("export") ? `<button class="btn primary" data-act="pdfAus">Als PDF exportieren</button>` : ""}</div>
   <p class="hint" style="margin:0 0 12px">«PLA erh.» in Spalte O = Unterlagen vollständig erhalten → Ausmessen koordinieren. ${L.length} Aufträge.</p>
   ${L.length ? `<div class="cards">${L.map(x => `<div class="ausrow" data-stop>${cardHtml(x)}${x.a.ausNotiz ? `<div style="font-size:12px;background:#FFF7DB;border-radius:6px;padding:4px 8px"><b>Notiz:</b> ${esc(x.a.ausNotiz)}</div>` : ""}<div class="ausbtn">${can("auftraege") ? `<button class="btn small" data-ausent="${x.a.id}|detail">Gemäss Detailpläne zeichnen</button><button class="btn small" data-ausent="${x.a.id}|kein">Kein Ausmass</button>` : ""}</div></div>`).join("")}</div>` : `<div class="panel empty">Zurzeit keine offenen Aufträge mit «PLA erh.».</div>`}
-  ${ausDone().length ? `<p class="hint" style="margin:12px 0 0">${ausDone().length} Aufträge sind entschieden und stehen in der Prioliste. <button class="btn small" data-ausent="all|undo">Alle wieder einblenden</button></p>` : ""}`;
+`;
 }
 function ausDone() { return visible().filter(a => a.status === "pla" && a.ausEntscheid && !a.ausSenden); }
 
@@ -1451,7 +1462,7 @@ document.addEventListener("click", e => {
   const gl = e.target.closest("[data-gate]");
   if (gl) { e.preventDefault(); const g = gl.dataset.gate; if (g === "logout") FB.AU.signOut(FB.auth); else if (g === "reload") location.reload(); else if (g === "resend") FB.AU.sendEmailVerification(FB.auth.currentUser).then(() => gate("verify", FB.auth.currentUser.email, "Mail wurde erneut gesendet.")); else gate(g, $("#gate [name=email]")?.value || ""); return; }
   if (e.target.id === "more") { $("#more").hidden = true; return; }
-  const el = e.target.closest("[data-view],[data-gza],[data-open],[data-act],[data-goto],[data-evz],[data-delz],[data-dels],[data-delhol],[data-delfarbe],[data-addabs],[data-abs],[data-pl],[data-calmode],[data-calpreset],[data-ausent],[data-provz],[data-reply],[data-share],[data-calnav],[data-calday],[data-ustat],[data-udel]");
+  const el = e.target.closest("[data-view],[data-gza],[data-open],[data-act],[data-goto],[data-evz],[data-delz],[data-dels],[data-delhol],[data-delfarbe],[data-addabs],[data-abs],[data-pl],[data-calmode],[data-calpreset],[data-ausent],[data-provz],[data-reply],[data-share],[data-dismiss],[data-calnav],[data-calday],[data-ustat],[data-udel]");
   if (!el) return; if (e.target.closest("[data-stop]") && !el.closest("[data-stop]")) return;
   const d = el.dataset;
   if (d.ausent) { const [id, v] = d.ausent.split("|"); if (!can("auftraege")) return; const L = id === "all" ? ausDone() : [db.auftraege.find(x => x.id === id)].filter(Boolean); L.forEach(a => { a.ausSenden = false; a.ausEntscheid = v === "undo" ? "" : v; a.ausDatum = v === "undo" ? "" : todayS(); if (v !== "undo") sendMsg({ auftragId: a.id, typ: "ausmass", text: v === "detail" ? "Ausmesser: Auftrag neu markiert – Gemäss Detailpläne zeichnen" : "Ausmesser: Kein Ausmass" }); }); save(); return render(); }
@@ -1464,6 +1475,7 @@ document.addEventListener("click", e => {
   if (d.calnav !== undefined) { const n = +d.calnav; if (!n) ui.calDate = todayS(); else if (ui.calMode === "monat") { const x = toD(ui.calDate || todayS()); ui.calDate = toS(new Date(x.getFullYear(), x.getMonth() + n, 1, 12)); } else ui.calDate = addDays(ui.calDate || todayS(), n * (ui.calMode === "woche" && !isMobile() ? 7 : 1)); return render(); }
   if (d.reply) { ui.replyTo = d.reply; return render(); }
   if (d.share) return openShare(d.share);
+  if (d.dismiss) { dismissMsg(d.dismiss); return render(); }
   if (d.open) return openOrder(d.open);
   if (d.calday) { ui.calDate = d.calday; if (!isMobile()) ui.calMode = "tag"; return render(); }
   if (d.addabs) return openAbs(d.addabs);
