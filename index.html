@@ -718,13 +718,13 @@ function rOverview(C) {
 }
 function heatmap() {
   const W = weeks(isMobile() ? 5 : db.settings.horizon); const nowMon = monday(todayS());
-  const cell = r => { if (!r.c) return `<td class="${r.l ? "l4" : "l0"}" title="${r.l ? fmtH(r.l) + " ohne Kapazität" : "keine Kapazität"}">${r.l ? "!" : "–"}</td>`; return `<td class="${lvlClass(r.l ? r.p : null)}" title="${fmtH(r.l)} von ${fmtH(r.c)}">${r.l ? Math.round(r.p * 100) + "%" : "–"}</td>`; };
+  const cell = (r, f = 1) => { if (!r.c) return `<td class="${r.l ? "l4" : "l0"}" title="${r.l ? fmtH(r.l) + " ohne Kapazität" : "keine Kapazität"}">${r.l ? "!" : "–"}</td>`; return `<td class="${lvlClass(r.l ? r.p : null)}" title="${fmtH(r.l)} von ${fmtH(r.c)}">${r.l ? Math.round(r.p * f * 100) + "%" : "–"}</td>`; };
   let rows = "";
   db.standorte.forEach(s => {
     const zs = db.zeichner.filter(z => z.standortId === s.id && z.aktiv); if (!zs.length) return;
     rows += `<tr class="grp"><th colspan="${W.length + 1}"><span class="sw" style="background:${esc(s.farbe)}"></span>${esc(s.name)}</th></tr>`;
     const tot = W.map(() => ({ l: 0, c: 0 }));
-    zs.forEach(z => { rows += `<tr><th class="row" data-evz="${z.id}">${esc(z.name)}<small>${pens(z)}</small></th>${W.map((w, i) => { const r = weekLoad(z, w.mon); tot[i].l += r.l; tot[i].c += r.c; return cell(r); }).join("")}</tr>`; });
+    zs.forEach(z => { rows += `<tr><th class="row" data-evz="${z.id}">${esc(z.name)}<small>${pens(z)}</small></th>${W.map((w, i) => { const r = weekLoad(z, w.mon); tot[i].l += r.l; tot[i].c += r.c; return cell(r, (Number(z.pensum) || 100) / 100); }).join("")}</tr>`; });
     if (zs.length > 1) rows += `<tr><th class="row">Total ${esc(s.name)}</th>${tot.map(x => cell({ ...x, p: x.c ? x.l / x.c : null })).join("")}</tr>`;
   });
   const ohne = visible().filter(a => isOpen(a) && !a.zeichnerId).reduce((s, a) => s + calc(a).zStd, 0);
@@ -811,7 +811,7 @@ function rPlan() {
   const task = a => { const c = calc(a), k = check(a); return `<div class="task ${k.lvl}" ${can("auftraege") ? `draggable="true" data-drag="${a.id}"` : ""} data-open="${a.id}" title="${esc(k.txt)}"><div class="t">${esc(objName(a))}</div>${teil(a) ? `<div class="m" style="color:var(--ink-2);font-weight:600">${esc(teil(a))}</div>` : ""}<div class="m">${c.dlLabel} ${fmtDW(c.deadline)} · ${stundenFehlen(a) ? '<b style="color:var(--warn)">Std. fehlen</b>' : fmtH(c.zStd)} · ${STATUS_KURZ[a.status]}</div><div class="m">Lief. ${fmtD(a.liefer)} · Prod. ab ${fmtD(c.prodStart)}${termin(a) === "prov" ? " · prov." : ""}</div></div>`; };
   const inWeek = (arr, w) => arr.filter(a => { const g = calc(a).deadline; return g >= w.mon && g <= addDays(w.mon, 6); }).sort((x, y) => calc(x).deadline.localeCompare(calc(y).deadline));
   const absHtml = (z, w) => (z.abwesend || []).filter(x => x.bis >= w.mon && x.von <= w.fri).map(x => `<span class="abs" style="background:${absT(x.typ)[2]}" ${can("zeichner") ? `data-abs="${z.id}|${x.id}"` : ""}>${absT(x.typ)[1]}${Number(x.anteil) < 100 ? " " + x.anteil + "%" : ""} · ${fmtD(x.von < w.mon ? w.mon : x.von)}–${fmtD(x.bis > w.fri ? w.fri : x.bis)}</span>`).join("");
-  const loadHtml = (z, w) => { const r = weekLoad(z, w.mon); return `<div class="load" title="${fmtH(r.l)} von ${fmtH(r.c)}"><span>${r.c ? Math.round((r.l / r.c) * 100) + "%" : r.l ? "!" : "–"}</span><div class="pbar"><i style="width:${Math.min(100, Math.round((r.p || 0) * 100))}%;background:${lvlColor(r.p)}"></i></div><span>${r1(r.l)}/${r1(r.c)} h</span></div>`; };
+  const loadHtml = (z, w) => { const r = weekLoad(z, w.mon); return `<div class="load" title="${fmtH(r.l)} von ${fmtH(r.c)}"><span>${r.c ? Math.round((r.l / r.c) * (Number(z.pensum) || 100)) + "%" : r.l ? "!" : "–"}</span><div class="pbar"><i style="width:${Math.min(100, Math.round((r.p || 0) * 100))}%;background:${lvlColor(r.p)}"></i></div><span>${r1(r.l)}/${r1(r.c)} h</span></div>`; };
   const rowsFor = []; const un = L.filter(a => !a.zeichnerId);
   if (un.length) rowsFor.push({ z: null, items: un });
   db.standorte.forEach(s => { const zs = db.zeichner.filter(z => z.standortId === s.id && z.aktiv && (me.admin || !me.rechte?.nurEigene || z.id === me.rechte.zeichnerId)); if (zs.length) rowsFor.push({ grp: s }); zs.forEach(z => rowsFor.push({ z, items: L.filter(a => a.zeichnerId === z.id) })); });
@@ -1006,15 +1006,15 @@ function writeXlsx(sheets, fname) {
 function exportExcel(onlyId) {
   if (!need("export")) return;
   const zIds = onlyId ? [onlyId] : db.zeichner.map(z => z.id); const von = ui.evVon, bis = ui.evBis; const sheets = [];
-  const H = ["Zeichner", "Standort", "Pensum %", "Periode", "GZA-Termine", "Elemente", "Elemente pro Arbeitstag", "Soll-Stunden", "IST-Stunden", "Kapazität Std", "Abwesend AT", "Auslastung %"];
-  const lineOf = (z, label, x) => [z.name, sById(z.standortId)?.name || "", Number(z.pensum) || 0, label, x.auf.size, r1(x.e), x.wd ? r1(x.e / x.wd) : 0, r1(x.h), r1(x.ist), r1(x.cap), x.abs, x.cap ? Math.round(x.h / x.cap * 100) : ""];
+  const H = ["Zeichner", "Standort", "Pensum %", "Periode", "Aufträge (Anzahl)", "Elemente", "Elemente pro Arbeitstag", "Soll-Stunden", "IST-Stunden", "Kapazität Std", "Abwesend AT", "Auslastung %"];
+  const lineOf = (z, label, x) => [z.name, sById(z.standortId)?.name || "", Number(z.pensum) || 0, label, x.auf.size, r1(x.e), x.wd ? r1(x.e / x.wd) : 0, r1(x.h), r1(x.ist), r1(x.cap), x.abs, x.cap ? Math.round(x.h / x.cap * (Number(z.pensum) || 100)) : ""];
   const DA = evalData("jahr", von, bis, zIds); const ov = [["Zeitraum " + chDate(von) + " – " + chDate(bis)], H.filter((h, i) => i !== 3)];
   zIds.forEach(id => { const z = zById(id); const s = Object.values(DA[id] || {}).reduce((o, x) => { o.h += x.h; o.e += x.e; o.cap += x.cap; o.wd += x.wd; o.ist += x.ist; o.abs += x.abs; x.auf.forEach(v => o.auf.add(v)); return o; }, { h: 0, e: 0, cap: 0, wd: 0, ist: 0, abs: 0, auf: new Set() }); const l = lineOf(z, "", s); l.splice(3, 1); ov.push(l); });
   sheets.push(["Übersicht", ov]);
   [["tag", "Pro Tag"], ["woche", "Pro Woche"], ["monat", "Pro Monat"], ["jahr", "Pro Jahr"]].forEach(([p, name]) => { const D = evalData(p, von, bis, zIds); const rows = [H]; zIds.forEach(id => { const z = zById(id); Object.keys(D[id] || {}).sort().forEach(k => { const x = D[id][k]; if (!x.h && !x.ist && (p === "tag" || !x.cap)) return; rows.push(lineOf(z, periodLabel(k, p), x)); }); }); sheets.push([name, rows]); });
   const ab = [["Zeichner", "Art", "Von", "Bis", "Anteil %", "Arbeitstage", "Notiz"]]; zIds.forEach(id => { const z = zById(id); (z.abwesend || []).forEach(x => ab.push([z.name, absT(x.typ)[1], chDate(x.von), chDate(x.bis), Number(x.anteil) || 100, workdaysBetween(x.von, x.bis).length, x.notiz || ""])); }); sheets.push(["Abwesenheiten", ab]);
   sheets.push(["Aufträge", auftragRows(visible().filter(a => zIds.includes(a.zeichnerId) || (!onlyId && !a.zeichnerId)))]);
-  if (!onlyId) zIds.forEach(id => { const z = zById(id); const D = evalData("woche", von, bis, [id]); const rows = [H]; Object.keys(D[id] || {}).sort().forEach(k => { const x = D[id][k]; if (x.h || x.cap) rows.push(lineOf(z, periodLabel(k, "woche"), x)); }); sheets.push([z.name, rows]); });
+  if (!onlyId) zIds.forEach(id => { const z = zById(id); const D = evalData("woche", von, bis, [id]); const rows = [H]; Object.keys(D[id] || {}).sort().forEach(k => { const x = D[id][k]; if (x.h || x.cap) rows.push(lineOf(z, periodLabel(k, "woche"), x)); }); sheets.push([z.name, rows]); sheets.push([(z.name + " Aufträge").slice(0, 31), auftragRows(visible().filter(a => a.zeichnerId === id))]); });
   writeXlsx(sheets, "Zeichner-Auslastung_" + (onlyId ? zName(onlyId).replace(/\s+/g, "-") : "alle") + "_" + todayS());
 }
 function auftragRows(list) {
