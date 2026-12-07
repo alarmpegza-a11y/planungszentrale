@@ -763,7 +763,7 @@ function cardHtml({ a, c, k }) {
 const SORTS = [["gza", "GZA-Termin"], ["termin", "Fix-Termine zuerst"], ["liefer", "Liefertermin"], ["prod", "Spätester Prod.-Start"], ["status", "Planstand (Spalte O)"], ["zeichner", "Zeichner"], ["objekt", "Objekt"]];
 function sortKey(x, s) { const a = x.a, c = x.c; return s === "termin" ? (termin(a) === "fix" ? "0" : termin(a) === "prov" ? "1" : "2") + (a.liefer || "9") : s === "liefer" ? a.liefer || "9" : s === "prod" ? c.prodStart || "9" : s === "status" ? RANK[a.status] + (c.deadline || "9") : s === "zeichner" ? (zName(a.zeichnerId) || "~") + (c.deadline || "") : s === "objekt" ? objName(a).toLowerCase() : c.deadline || c.gza || "9"; }
 function prioFiltered(C) {
-  let L = C.L.slice().filter(x => termin(x.a) !== "prov");
+  let L = C.L.slice().filter(x => termin(x.a) !== "prov" || x.a.ausEntscheid); // vom Ausmesser markierte Aufträge immer in der Prioliste
   if (ui.statusF === "aktiv") L = L.filter(x => isAktiv(x.a)); else if (ui.statusF === "offen") L = L.filter(x => isOpen(x.a)); else if (ui.statusF) L = L.filter(x => x.a.status === ui.statusF);
   if (ui.standort) L = L.filter(x => x.a.standortId === ui.standort);
   if (ui.zeichner) L = L.filter(x => ui.zeichner === "-" ? !x.a.zeichnerId : x.a.zeichnerId === ui.zeichner);
