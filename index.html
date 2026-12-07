@@ -915,20 +915,24 @@ function rVerkauf() {
 }
 
 /* ================= Prov. Termine ================= */
-function provList() { return visible().filter(a => termin(a) === "prov" && isAktiv(a)).filter(a => ui.provZ === "ohne" ? !a.zeichnerId : ui.provZ === "mit" ? !!a.zeichnerId : true).map(a => ({ a, c: calc(a) })).sort((x, y) => (x.a.liefer || "9").localeCompare(y.a.liefer || "9")); }
+function provBase() { return visible().filter(a => termin(a) === "prov" && isAktiv(a)).filter(a => !ui.provSel ? true : ui.provSel === "-" ? !a.zeichnerId : a.zeichnerId === ui.provSel); }
+function provList() { return provBase().filter(a => ui.provZ === "ohne" ? !a.zeichnerId : ui.provZ === "mit" ? !!a.zeichnerId : true).map(a => ({ a, c: calc(a) })).sort((x, y) => (x.a.liefer || "9").localeCompare(y.a.liefer || "9")); }
 function exportProv() {
-  if (!need("export")) return; const all = visible().filter(a => termin(a) === "prov" && isAktiv(a));
+  if (!need("export")) return; const all = provBase();
   const H = ["Lieferung", "KW", "Objekt", "Auftrag", "Kunde", "Ort", "Standort", "Zeichner", "Fixieren bis", "Planstand"];
   const row = a => { const c = calc(a); return [chDate(a.liefer), a.liefer ? isoWeek(a.liefer) : "", objName(a), a.nr, a.kunde, a.ort, sById(a.standortId)?.name || "", zName(a.zeichnerId) || "", chDate(c.provWarn), statusName(a.status)]; };
   const mit = all.filter(a => a.zeichnerId).sort((x, y) => (x.liefer || "9").localeCompare(y.liefer || "9")).map(row);
   const ohne = all.filter(a => !a.zeichnerId).sort((x, y) => (x.liefer || "9").localeCompare(y.liefer || "9")).map(row);
+  if (ui.provSel) { const name = ui.provSel === "-" ? "Ohne Zeichner" : zName(ui.provSel) || "Zeichner"; const rows = all.sort((x, y) => (x.liefer || "9").localeCompare(y.liefer || "9")).map(row); return writeXlsx([[name.slice(0, 31), [H, ...rows]]], "Prov-Termine_" + name.replace(/[^\p{L}\p{N} _-]/gu, "") + "_" + todayS()); }
   writeXlsx([["Mit Zeichner", [H, ...mit]], ["Ohne Zeichner", [H, ...ohne]]], "Prov-Termine_" + todayS());
 }
 function rProv() {
   const t = todayS();
   const L = provList();
   const seg = [["", "Alle"], ["ohne", "Ohne Zeichner"], ["mit", "Mit Zeichner"]];
-  return `<div class="filters"><div class="seg">${seg.map(s => `<button data-provz="${s[0]}" aria-pressed="${(ui.provZ || "") === s[0]}">${s[1]}</button>`).join("")}</div><span class="spacer"></span>${can("export") ? `<button class="btn primary" data-act="provXlsx">Excel (2 Blätter)</button>` : ""}</div>
+  return `<div class="filters"><div class="seg">${seg.map(s => `<button data-provz="${s[0]}" aria-pressed="${(ui.provZ || "") === s[0]}">${s[1]}</button>`).join("")}</div>
+    <select id="provSel" title="Nach Zeichner filtern"><option value="">Alle Zeichner</option><option value="-" ${ui.provSel === "-" ? "selected" : ""}>Ohne Zeichner</option>${db.zeichner.map(z => `<option value="${z.id}" ${ui.provSel === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</select>
+    <span class="spacer"></span>${can("export") ? `<button class="btn primary" data-act="provXlsx">${ui.provSel ? "Excel (dieser Zeichner)" : "Excel (2 Blätter)"}</button>` : ""}</div>
   <p class="hint" style="margin:0 0 12px">Aufträge mit «Termin prov.» im Memo. ${db.settings.provAT} Arbeitstage vor der Lieferung kommt die Meldung «Achtung Termin prov. noch fixieren». Sobald die Tourendispo «Termin fix» meldet, verschwindet der Auftrag beim nächsten Import von hier.</p>
   ${L.length ? `<div class="cards">${L.map(({ a, c }) => { const due = c.provWarn && t >= c.provWarn; const lvl = due ? (a.liefer <= addDays(t, 14) ? "rot" : "gelb") : "gruen"; return `<div class="ocard ${lvl}" data-open="${a.id}" style="grid-template-columns:118px minmax(0,1fr) 150px 190px">
     <div><div class="gzadate"><small>Lieferung prov.</small>${fmtD(a.liefer)}</div><div class="reason">KW ${a.liefer ? isoWeek(a.liefer) : "–"}</div></div>
@@ -1480,7 +1484,7 @@ document.addEventListener("change", e => {
   if (d.unur) return userUpdate(d.unur, r => { r.nurEigene = t.checked; });
   if (d.uz !== undefined) return userUpdate(d.uz, r => { r.zeichnerId = t.value; });
   if (d.upreset) { const p = PRESETS[t.value]; if (!p) return; return userUpdate(d.upreset, r => { const z = r.zeichnerId; Object.keys(r).forEach(k => delete r[k]); Object.assign(r, JSON.parse(JSON.stringify(p)), { zeichnerId: z || "" }); delete r.name; }); }
-  const map = { fStatus: "statusF", fStandort: "standort", fZeichner: "zeichner", fAmpel: "ampel", fSort: "sort", fAusSort: "ausSort", evZ: "evZ", evP: "evPeriod", evVon: "evVon", evBis: "evBis" };
+  const map = { fStatus: "statusF", fStandort: "standort", fZeichner: "zeichner", provSel: "provSel", fAmpel: "ampel", fSort: "sort", fAusSort: "ausSort", evZ: "evZ", evP: "evPeriod", evVon: "evVon", evBis: "evBis" };
   if (map[t.id]) { ui[map[t.id]] = t.value; return render(); }
   if (t.id === "kTarget") { ui.kTarget = t.value; return; }
   if (t.id === "file" && t.files[0]) return readFile(t.files[0]);
