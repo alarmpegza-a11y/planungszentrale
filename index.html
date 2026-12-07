@@ -24,7 +24,7 @@
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%;margin:0}
 html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
-body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:13px;line-height:1.35}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .layout{display:grid;grid-template-columns:232px 1fr;height:100%}
@@ -56,10 +56,10 @@ main{display:flex;flex-direction:column;min-width:0;height:100%;overflow:hidden}
 .btn.ghost{border-color:transparent;background:none;color:var(--accent)}
 .btn[disabled]{opacity:.5;cursor:default}
 .icon{border:0;background:none;font-size:24px;cursor:pointer;color:var(--ink-3);line-height:1;padding:4px 8px}
-h2{font-weight:700;font-size:16px;margin:0;letter-spacing:-.1px}
+h2{font-weight:700;font-size:14.5px;margin:0;letter-spacing:-.1px}
 h3{font-weight:700;font-size:14px;margin:0 0 8px}
 .muted{color:var(--ink-3)}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-bottom:18px;box-shadow:var(--shadow)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:12px;box-shadow:var(--shadow)}
 .panel-head{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:14px}
 .panel-head p{margin:0;color:var(--ink-3);font-size:13px}
 .spacer{margin-left:auto}
@@ -266,7 +266,7 @@ dialog footer .left{margin-right:auto}
 .cal-d .num{display:inline-flex;width:24px;height:24px;border-radius:12px;align-items:center;justify-content:center;font-weight:700;font-size:12.5px;margin-bottom:4px}
 .wk .cal-d{min-height:420px}
 .ev{display:block;font-size:11.5px;line-height:1.3;border-radius:6px;padding:3px 6px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-left:3px solid transparent}
-.wk .ev,.dayl .ev{white-space:normal;font-size:12.5px;padding:6px 8px}
+.wk .ev,.dayl .ev{white-space:normal;font-size:11.5px;padding:3px 6px}
 .ev.lief{background:#E6F0FF;color:#1D4FB8;border-left-color:#1D4FB8}
 .ev.prod{background:#EEE7FB;color:#6A3FB5;border-left-color:#6A3FB5}
 .ev.gza{background:var(--warn-soft);color:#8A5600;border-left-color:var(--warn)}
@@ -325,7 +325,7 @@ dialog footer .left{margin-right:auto}
 <div id="gate" hidden></div>
 <div class="layout">
   <aside class="sidebar">
-    <div class="brand"><span class="logo">PE</span><div>Planungszentrale<small>Technisches Büro · GIS</small></div></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 44 44" role="img" aria-label="PE Fabrikation"><rect width="44" height="44" rx="10" fill="#2457C5"/><text x="22" y="22" text-anchor="middle" font-family="Barlow Condensed,Arial,sans-serif" font-weight="700" font-size="17" fill="#fff">PE</text><text x="22" y="34" text-anchor="middle" font-family="Arial,sans-serif" font-size="4.6" letter-spacing=".3" fill="#fff">FABRIKATION</text></svg><div>Planungszentrale<small>Technisches Büro · GIS</small></div></div>
     <nav class="side" id="nav" aria-label="Ansichten"></nav>
     <div class="sidebar-foot" id="foot"></div>
   </aside>
@@ -402,10 +402,19 @@ function workdaysBetween(a, b) { const o = []; if (!a || !b || a > b) return o; 
 function weekdaysBetween(a, b) { let n = 0, x = a, g = 0; if (!a || !b) return 0; if (a > b) return -weekdaysBetween(b, a); while (x < b && g++ < 1500) { x = addDays(x, 1); if (isWeekday(x)) n++; } return n; }
 
 /* ================= Daten ================= */
+// Quelle: «Stunden Schätzung GIS Zeichnen + Produktion.xlsx» (Std. pro Teil)
 const DEFAULT_KALK = {
-  monteure: { titel: "Stunden für GIS Monteure", ziel: "J (ELE)", items: [["pro Teil", 0.5], ["Trennwand zusammenbauen (bis 2 m)", 1], ["Trennwand zusammenbauen (ab 2 m)", 2], ["Nischen Montage", 0.15], ["Ablauf SW / DW", 0.25], ["Ablauf Anschlussleitung", 0.15], ["Spezielles", 0], ["Spezielles", 0]] },
-  verrohrung: { titel: "Stunden für GIS Verrohrung", ziel: "L (Schweissen)", items: [["Steigzone + Anschlussl. CNS", 0.25], ["Steigzone CNS inkl. Stockwerkv.", 0.35], ["Kompakteinheit", 0.5], ["UP-Mischer", 0.35], ["PE-x (bei CNS Faktor 1.5)", 0.25], ["Spezielles", 0], ["Spezielles", 0]] },
-  zeichnen: { titel: "Stunden für GIS Zeichnen", ziel: "", items: [["Steigzone + Anschlussl. CNS", 0], ["Steigzone CNS inkl. Stockwerkv.", 0], ["Kompakteinheit", 0], ["UP-Mischer", 0], ["PE-x (bei CNS Faktor 1.5)", 0], ["Spezielles", 0], ["Spezielles", 0]] }
+  monteure: { titel: "Stunden für GIS Produktion (Monteure)", ziel: "J (ELE)", items: [
+    ["Ele 1 (1xApparat)", 0.5], ["Ele 2 (2xApparate)", 1], ["Ele 3 (3xApparate)", 1.5], ["Ele 4 (4xApparate)", 2], ["Ele 5 (5xApparate)", 2.5], ["Ele 6 (6xApparate)", 3], ["Spezielles Ele (..xApparate)", 0],
+    ["Trennwand Ele 1 (1xApparat)", 1], ["Trennwand Ele 2 (2xApparate)", 1.5], ["Trennwand Ele 3 (3xApparate)", 2.5], ["Trennwand Ele 4 (4xApparate)", 3], ["Trennwand Ele 5 (5xApparate)", 3.5], ["Trennwand Ele 6 (6xApparate)", 4], ["Spezielles Trennwand", 0],
+    ["Fermacell Nische", 0.15], ["Spezielle Einbaurahmen", 0.25], ["Ablauf SW / DW (FIX Punkt + Ablauf) pro Teil", 0.35], ["Ablauf Anschlussleitung pro Teil", 0.15], ["TECE WC pro Teil", 0.25], ["Spezielles", 0]] },
+  verrohrung: { titel: "Stunden für GIS Verrohrung (Produktion)", ziel: "L (Schweissen)", items: [
+    ["Steigzone + Anschlussl. CNS", 0.5], ["Steigzone CNS Stockwerkv.", 0.25], ["Kompaktienheit", 0.5], ["Up Mischer", 0.5], ["PE-x (pro Anschluss)", 0.15], ["Spezielles", 0]] },
+  zeichnen: { titel: "Stunden für GIS Zeichnen (Zeichner)", ziel: "", items: [
+    ["Ele 1 (1xApparat)", 0.5], ["Ele 2 (2xApparate)", 0.75], ["Ele 3 (3xApparate)", 1], ["Ele 4 (4xApparate)", 1.25], ["Ele 5 (5xApparate)", 1.5], ["Ele 6 (6xApparate)", 1.75], ["Spezielles Ele (..xApparate)", 0],
+    ["Trennwand Ele 1 (1xApparat)", 0.75], ["Trennwand Ele 2 (2xApparate)", 1], ["Trennwand Ele 3 (3xApparate)", 1.5], ["Trennwand Ele 4 (4xApparate)", 1.75], ["Trennwand Ele 5 (5xApparate)", 2], ["Trennwand Ele 6 (6xApparate)", 2.25], ["Spezielles Trennwand", 0],
+    ["Fermacell Nische", 0.25], ["Spezielle Einbaurahmen", 0.25], ["Ablauf SW / DW (FIX Punkt + Ablauf) pro Teil", 0.25], ["Ablauf Anschlussleitung pro Teil", 0.5], ["TECE WC pro Teil", 0.1], ["Spezielles", 0],
+    ["Verr. Steigzone + Anschlussl. CNS", 0.5], ["Verr. Steigzone CNS Stockwerkv.", 0.1], ["Verr. Kompaktienheit", 0.25], ["Verr. Up Mischer", 0.25], ["Verr. PE-x (pro Anschluss)", 0.1], ["Spezielles Verrohrung", 0]] }
 };
 const DEFAULT_FARBEN = [
   { hex: "C4D79B", standortId: "lachen", phase: "aktiv" }, { hex: "FFFF99", standortId: "lachen", phase: "gezeichnet" }, { hex: "66FFCC", standortId: "lachen", phase: "erledigt" },
@@ -418,7 +427,8 @@ function defaults() {
     farben: JSON.parse(JSON.stringify(DEFAULT_FARBEN)), farbenV2: true, toleranz: 40, kalk: JSON.parse(JSON.stringify(DEFAULT_KALK))
   };
 }
-const DEFAULT_STANDORTE = () => [{ id: "lachen", name: "Lachen", farbe: "#C4D79B", prodKap: 400 }, { id: "oberentfelden", name: "Oberentfelden", farbe: "#FF3300", prodKap: 300 }];
+const KAP = { lachen: { prod: 600, zeichner: 255 }, oberentfelden: { prod: 300, zeichner: 85 } }; // Wochenkapazität in h (Mail Verkauf)
+const DEFAULT_STANDORTE = () => [{ id: "lachen", name: "Lachen", farbe: "#C4D79B", prodKap: KAP.lachen.prod, zKap: KAP.lachen.zeichner }, { id: "oberentfelden", name: "Oberentfelden", farbe: "#FF3300", prodKap: KAP.oberentfelden.prod, zKap: KAP.oberentfelden.zeichner }];
 let db;
 const ui = { view: "overview", gza: "alle", q: "", standort: "", zeichner: "", statusF: "aktiv", ampel: "", sort: "gza", evPeriod: "woche", evZ: "", evVon: "", evBis: "", kq: {}, planOff: 0, calMode: "monat", calDate: "", calTypes: { lief: true, prod: true, gza: true }, calDone: false, ausSort: "liefer" };
 
@@ -427,6 +437,8 @@ function migrate() {
   if (!db.settings.farbenV2) { const alt = db.settings.farben || []; db.settings.farben = JSON.parse(JSON.stringify(DEFAULT_FARBEN)); alt.forEach(f => { if (f.standortId && !db.settings.farben.some(x => x.hex === f.hex)) db.settings.farben.push({ ...f, phase: "aktiv" }); }); db.settings.farbenV2 = true; }
   if (db.settings.kalk?.verrohrung) db.settings.kalk.verrohrung.ziel = "L (Schweissen)"; if (db.settings.kalk?.monteure) db.settings.kalk.monteure.ziel = "J (ELE)";
   db.standorte = db.standorte?.length ? db.standorte : DEFAULT_STANDORTE(); db.standorte.forEach(s => { if (s.prodKap == null) s.prodKap = s.id === "oberentfelden" ? 300 : 400; });
+  if (!db.settings.kapV2) { db.standorte.forEach(s => { if (KAP[s.id]) { s.prodKap = KAP[s.id].prod; s.zKap = KAP[s.id].zeichner; } }); db.settings.kapV2 = true; }
+  if (!db.settings.kalkV2) { db.settings.kalk = JSON.parse(JSON.stringify(DEFAULT_KALK)); db.settings.kalkV2 = true; }
   db.zeichner = db.zeichner || []; db.auftraege = db.auftraege || []; db.importLog = db.importLog || [];
   db.zeichner.forEach(z => { z.abwesend = (z.abwesend || []).map(x => ({ id: x.id || uid(), typ: x.typ || "ferien", von: x.von, bis: x.bis, anteil: x.anteil ?? 100, notiz: x.notiz || "" })); if (z.aktiv == null) z.aktiv = true; });
   db.auftraege.forEach(a => { a.hL ??= 0; a.hM ??= 0; a.zStdMemo ??= null; a.gzaAn ??= ""; a.dispoInfo ??= ""; a.grad ??= ""; if (a.status === "zeichnung") a.status = "offen"; if (a.status === "freigegeben") a.status = "kor"; if (!RANK.hasOwnProperty(a.status)) a.status = "offen"; });
@@ -540,7 +552,7 @@ function fbSubscribe() {
 let users = [];
 function gate(mode, email = "", msg = "", err = false) {
   const G = $("#gate"); G.hidden = false;
-  const head = `<div class="brand"><span class="logo">PE</span><div>Planungszentrale<small>PE Fabrikations AG</small></div></div>`;
+  const head = `<div class="brand"><svg class="logo" viewBox="0 0 44 44" role="img" aria-label="PE Fabrikation"><rect width="44" height="44" rx="10" fill="#2457C5"/><text x="22" y="22" text-anchor="middle" font-family="Barlow Condensed,Arial,sans-serif" font-weight="700" font-size="17" fill="#fff">PE</text><text x="22" y="34" text-anchor="middle" font-family="Arial,sans-serif" font-size="4.6" letter-spacing=".3" fill="#fff">FABRIKATION</text></svg><div>Planungszentrale<small>PE Fabrikations AG</small></div></div>`;
   const m = msg ? `<div class="msg ${err ? "err" : ""}">${esc(msg)}</div>` : "";
   if (mode === "login" || mode === "register" || mode === "reset") {
     G.innerHTML = `<form class="gate" id="gateForm" data-mode="${mode}">${head}<h2>${mode === "register" ? "Konto erstellen" : mode === "reset" ? "Passwort zurücksetzen" : "Anmelden"}</h2>
@@ -735,8 +747,8 @@ function cardHtml({ a, c, k }) {
     <div class="hours">${stundenFehlen(a) ? '<span class="chip bad">Stunden erfassen!</span>' : `<span class="lab">Zeichner</span><b>${fmtH(c.zStd)}</b><div class="reason">${esc(zFormel(a))}</div><div class="reason">Total JKLM ${fmtH(hTot(a))}${has(a.istStd) ? " · IST " + fmtH(a.istStd) : ""}</div>`}</div>
     <div class="stack zst" data-stop><div><span class="lab">Zeichner</span>${zSelect(a)}</div><div><span class="lab">Planstand (O)</span>${statusChip(a)}</div></div></div>`;
 }
-const SORTS = [["gza", "GZA-Termin"], ["liefer", "Liefertermin"], ["prod", "Spätester Prod.-Start"], ["status", "Planstand (Spalte O)"], ["zeichner", "Zeichner"], ["objekt", "Objekt"]];
-function sortKey(x, s) { const a = x.a, c = x.c; return s === "liefer" ? a.liefer || "9" : s === "prod" ? c.prodStart || "9" : s === "status" ? RANK[a.status] + (c.deadline || "9") : s === "zeichner" ? (zName(a.zeichnerId) || "~") + (c.deadline || "") : s === "objekt" ? objName(a).toLowerCase() : c.deadline || c.gza || "9"; }
+const SORTS = [["gza", "GZA-Termin"], ["termin", "Fix-Termine zuerst"], ["liefer", "Liefertermin"], ["prod", "Spätester Prod.-Start"], ["status", "Planstand (Spalte O)"], ["zeichner", "Zeichner"], ["objekt", "Objekt"]];
+function sortKey(x, s) { const a = x.a, c = x.c; return s === "termin" ? (termin(a) === "fix" ? "0" : termin(a) === "prov" ? "1" : "2") + (a.liefer || "9") : s === "liefer" ? a.liefer || "9" : s === "prod" ? c.prodStart || "9" : s === "status" ? RANK[a.status] + (c.deadline || "9") : s === "zeichner" ? (zName(a.zeichnerId) || "~") + (c.deadline || "") : s === "objekt" ? objName(a).toLowerCase() : c.deadline || c.gza || "9"; }
 function prioFiltered(C) {
   let L = C.L.slice();
   if (ui.statusF === "aktiv") L = L.filter(x => isAktiv(x.a)); else if (ui.statusF === "offen") L = L.filter(x => isOpen(x.a)); else if (ui.statusF) L = L.filter(x => x.a.status === ui.statusF);
@@ -820,6 +832,7 @@ function bindDnD() {
 }
 
 /* ================= Kalender ================= */
+const CAL_PRESET = { alle: { lief: true, prod: true, gza: true }, prod: { lief: false, prod: true, gza: false }, lief: { lief: true, prod: false, gza: false }, gza: { lief: false, prod: false, gza: true } };
 function calEvents(from, to) {
   const ev = {}; const add = (d, e) => { if (d && d >= from && d <= to) (ev[d] ||= []).push(e); };
   visible().forEach(a => { if (!ui.calDone && !isAktiv(a)) return; const c = calc(a), k = check(a); const done = !isAktiv(a);
@@ -835,7 +848,7 @@ function rCal() {
   let title = "", body = "";
   const tb = `<div class="toolbar"><div class="seg">${[["tag", "Tag"], ["woche", "Woche"], ["monat", "Monat"]].map(m => `<button data-calmode="${m[0]}" aria-pressed="${mode === m[0]}">${m[1]}</button>`).join("")}</div>
     <button class="btn" data-calnav="-1" aria-label="Zurück">‹</button><button class="btn" data-calnav="0">Heute</button><button class="btn" data-calnav="1" aria-label="Weiter">›</button>
-    <span class="spacer"></span>${[["lief", "🚚 Lieferung"], ["prod", "🏭 Prod.-Start spät."], ["gza", "📝 GZA-Termin"]].map(x => `<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" data-caltype="${x[0]}" ${ui.calTypes[x[0]] ? "checked" : ""}>${x[1]}</label>`).join("")}<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" data-caldone ${ui.calDone ? "checked" : ""}>Erledigte</label></div>`;
+    <span class="spacer"></span><div class="seg">${Object.keys(CAL_PRESET).map(k => `<button data-calpreset="${k}" aria-pressed="${JSON.stringify(ui.calTypes) === JSON.stringify(CAL_PRESET[k])}">${{ alle: "Alle", prod: "Produktion", lief: "Lieferung", gza: "GZA" }[k]}</button>`).join("")}</div>${[["lief", "🚚 Lieferung"], ["prod", "🏭 Prod.-Start spät."], ["gza", "📝 GZA-Termin"]].map(x => `<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" data-caltype="${x[0]}" ${ui.calTypes[x[0]] ? "checked" : ""}>${x[1]}</label>`).join("")}<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" data-caldone ${ui.calDone ? "checked" : ""}>Erledigte</label></div>`;
   if (mode === "monat") {
     const dd = toD(d0); const first = toS(new Date(dd.getFullYear(), dd.getMonth(), 1, 12)); const start = monday(first); const last = toS(new Date(dd.getFullYear(), dd.getMonth() + 1, 0, 12)); const end = addDays(monday(last), 6);
     const E = calEvents(start, end); title = MON[dd.getMonth()] + " " + dd.getFullYear(); const cells = [];
@@ -878,6 +891,8 @@ function verkaufData() {
 function rVerkauf() {
   const R = verkaufData();
   return `<div class="filters">${can("export") ? `<button class="btn primary" data-act="verkaufXlsx">Excel-Export</button><button class="btn" data-act="pdfVerkauf">PDF</button>` : ""}<span class="hint" style="margin:0">Stand ${fmtDL(todayS())} · aus allen aktiven Aufträgen</span></div>
+  <section class="panel"><div class="panel-head"><h2>Kapazität pro Woche</h2><p>Stand gemäss Mail Verkauf</p></div>
+  <div class="scroll-x"><table class="grid"><thead><tr><th>Standort</th><th>Abteilung</th><th class="num">Kapazität pro Woche</th></tr></thead><tbody>${db.standorte.flatMap(s => [`<tr><td>${esc(s.name)}</td><td>Produktion</td><td class="num"><b>${r1(Number(s.prodKap) || 0)} h</b></td></tr>`, `<tr><td>${esc(s.name)}</td><td>Zeichner</td><td class="num"><b>${r1(Number(s.zKap) || 0)} h</b></td></tr>`]).join("")}</tbody></table></div></section>
   ${R.map(r => `<section class="panel"><div class="panel-head"><h2><span class="sw" style="background:${esc(r.s.farbe)}"></span>${esc(r.s.name)}</h2></div>
     <div class="big3">
       <div class="kpi"><div class="l">Zeichner ausgelastet bis</div><div class="v">${r.zBis ? fmtD(r.zBis) + r.zBis.slice(2, 4) : "frei"}</div><div class="s">${fmtH(r.zh)} offen · ${r.zele} ELE · ${r.nOffen} Aufträge · ${fmtH(r.zcapTag)}/Tag Kapazität</div></div>
@@ -940,7 +955,7 @@ function rEval() {
   const t = todayS(); ui.evVon ||= t.slice(0, 4) + "-01-01"; ui.evBis ||= addDays(t, 7 * db.settings.horizon);
   const p = ui.evPeriod; const zIds = ui.evZ ? [ui.evZ] : db.zeichner.filter(z => z.aktiv).map(z => z.id);
   const D = evalData(p, ui.evVon, ui.evBis, zIds);
-  const tot = zIds.map(id => { const s = Object.values(D[id] || {}).reduce((o, x) => ({ h: o.h + x.h, e: o.e + x.e, cap: o.cap + x.cap, wd: o.wd + x.wd, n: o.n + x.auf.size, ist: o.ist + x.ist, abs: o.abs + x.abs }), { h: 0, e: 0, cap: 0, wd: 0, n: 0, ist: 0, abs: 0 }); return { z: zById(id), ...s }; }).filter(x => x.z);
+  const tot = zIds.map(id => { const rows = Object.values(D[id] || {}); const s = rows.reduce((o, x) => ({ h: o.h + x.h, e: o.e + x.e, cap: o.cap + x.cap, wd: o.wd + x.wd, ist: o.ist + x.ist, abs: o.abs + x.abs }), { h: 0, e: 0, cap: 0, wd: 0, ist: 0, abs: 0 }); const ids = new Set(); rows.forEach(x => x.auf.forEach(i => ids.add(i))); const objs = new Set([...ids].map(i => { const a = db.auftraege.find(y => y.id === i); return a ? objName(a) : i; })); return { z: zById(id), ...s, n: ids.size, obj: objs.size }; }).filter(x => x.z);
   const sel = (id, v, opts) => `<select id="${id}">${opts.map(o => `<option value="${o[0]}" ${v === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select>`;
   const bar = q => `<div class="pbar" style="margin-top:4px"><i style="width:${Math.min(100, Math.round((q || 0) * 100))}%;background:${lvlColor(q)}"></i></div>`;
   let detail = "";
@@ -952,8 +967,8 @@ function rEval() {
     <span class="spacer"></span>${can("export") ? `<button class="btn primary" data-act="exportAll">Excel: alle Zeichner</button>${ui.evZ ? `<button class="btn" data-act="exportOne">Excel: ${esc(zName(ui.evZ))}</button>` : ""}` : ""}</div>
     <p class="hint">Soll-Stunden und Elemente werden auf das Zeichnungsfenster verteilt. IST = Stunden aus Spalte C, sobald der Auftrag gelb (gezeichnet) ist.</p></section>
   <section class="panel"><div class="panel-head"><h2>Zeitraum ${chDate(ui.evVon)} – ${chDate(ui.evBis)}</h2></div>
-  ${isMobile() ? `<div class="cards">${tot.map(x => { const q = x.cap ? x.h / x.cap : null; return `<div class="ocard" data-evz="${x.z.id}" style="grid-template-columns:1fr 1fr"><div class="main ttl" style="grid-column:1/-1"><span class="sw" style="background:${esc(sById(x.z.standortId)?.farbe || "#ccc")}"></span>${esc(x.z.name)}</div><div><span class="lab">Elemente</span><b>${r1(x.e)}</b> <span class="reason">${x.wd ? r1(x.e / x.wd) + "/Tag" : ""}</span></div><div><span class="lab">Soll / IST</span><b>${r1(x.h)} h</b> <span class="reason">${x.ist ? "IST " + r1(x.ist) : ""}</span></div><div><span class="lab">GZA-Termine</span><b>${x.n}</b></div><div><span class="lab">Auslastung</span><b>${q == null ? "–" : Math.round(q * 100) + " %"}</b>${bar(q)}</div></div>`; }).join("")}</div>` : `<div class="scroll-x"><table class="grid"><thead><tr><th>Zeichner</th><th>Pensum</th><th class="num">GZA</th><th class="num">Elemente</th><th class="num">Ele/Tag</th><th class="num">Soll-Std</th><th class="num">IST-Std</th><th class="num">Kapazität</th><th class="num">Abwesend AT</th><th style="min-width:140px">Auslastung</th></tr></thead><tbody>
-    ${tot.map(x => { const q = x.cap ? x.h / x.cap : null; return `<tr class="click" data-evz="${x.z.id}"><td><span class="sw" style="background:${esc(sById(x.z.standortId)?.farbe || "#ccc")}"></span><b>${esc(x.z.name)}</b></td><td>${pens(x.z)}</td><td class="num">${x.n}</td><td class="num">${r1(x.e)}</td><td class="num">${x.wd ? r1(x.e / x.wd) : "–"}</td><td class="num">${r1(x.h)}</td><td class="num">${x.ist ? r1(x.ist) : "–"}</td><td class="num">${r1(x.cap)}</td><td class="num">${x.abs || ""}</td><td>${q == null ? "–" : Math.round(q * 100) + " %"}${bar(q)}</td></tr>`; }).join("")}</tbody></table></div>`}</section>${detail}`;
+  ${isMobile() ? `<div class="cards">${tot.map(x => { const q = x.cap ? x.h / x.cap : null; return `<div class="ocard" data-evz="${x.z.id}" style="grid-template-columns:1fr 1fr"><div class="main ttl" style="grid-column:1/-1"><span class="sw" style="background:${esc(sById(x.z.standortId)?.farbe || "#ccc")}"></span>${esc(x.z.name)}</div><div><span class="lab">Elemente</span><b>${r1(x.e)}</b> <span class="reason">${x.wd ? r1(x.e / x.wd) + "/Tag" : ""}</span></div><div><span class="lab">Soll / IST</span><b>${r1(x.h)} h</b> <span class="reason">${x.ist ? "IST " + r1(x.ist) : ""}</span></div><div><span class="lab">Aufträge / Objekte</span><b>${x.n}</b> / ${x.obj}</div><div><span class="lab">Auslastung</span><b>${q == null ? "–" : Math.round(q * 100) + " %"}</b>${bar(q)}</div></div>`; }).join("")}</div>` : `<div class="scroll-x"><table class="grid"><thead><tr><th>Zeichner</th><th>Pensum</th><th class="num">Aufträge</th><th class="num">Objekte</th><th class="num">Elemente</th><th class="num">Ele/Tag</th><th class="num">Soll-Std</th><th class="num">IST-Std</th><th class="num">Kapazität</th><th class="num">Abwesend AT</th><th style="min-width:140px">Auslastung</th></tr></thead><tbody>
+    ${tot.map(x => { const q = x.cap ? x.h / x.cap : null; return `<tr class="click" data-evz="${x.z.id}"><td><span class="sw" style="background:${esc(sById(x.z.standortId)?.farbe || "#ccc")}"></span><b>${esc(x.z.name)}</b></td><td>${pens(x.z)}</td><td class="num"><b>${x.n}</b></td><td class="num">${x.obj}</td><td class="num">${r1(x.e)}</td><td class="num">${x.wd ? r1(x.e / x.wd) : "–"}</td><td class="num">${r1(x.h)}</td><td class="num">${x.ist ? r1(x.ist) : "–"}</td><td class="num">${r1(x.cap)}</td><td class="num">${x.abs || ""}</td><td>${q == null ? "–" : Math.round(q * 100) + " %"}${bar(q)}</td></tr>`; }).join("")}</tbody></table></div>`}</section>${detail}`;
 }
 function writeXlsx(sheets, fname) {
   if (typeof XLSX !== "undefined") {
@@ -1151,7 +1166,9 @@ function convertAll() {
   const I = ui.imp, M = I.map; const out = [], weg = []; const seen = new Set(); let ignoriert = 0, doppelt = 0, ohneDatum = 0;
   I.rows.forEach(r => {
     const c = r.cells; const g = k => M[k] == null ? "" : c[M[k]];
-    const color = r.color && !isWhite(r.color) ? r.color : ""; const rule = I.colorMap[color] || { standortId: "", phase: "" };
+    const color = r.color && !isWhite(r.color) ? r.color : "";
+    // Weisse/transparente Zeilen: Spalte P mit «R» = Oberentfelden, ohne «R» = Lachen (beide aktiv)
+    const rule = color ? (I.colorMap[color] || { standortId: "", phase: "" }) : (/(^|[^\p{L}])R([^\p{L}]|$)/u.test(String(g("dispoGez") ?? "")) ? { standortId: "oberentfelden", phase: "aktiv" } : { standortId: "lachen", phase: "aktiv" });
     const sid = r.sec || rule.standortId; const phase = rule.phase;
     const liefer = parseDate(g("liefer"), r.attrs?.[M.liefer]); const nr = String(g("nr") ?? "").trim().replace(/\.0$/, "");
     if (!sid || !phase) { const ex = color && nr && db.auftraege.find(a => a.key && a.nr === nr && a.status !== "erledigt"); if (ex && !weg.some(w => w.a === ex)) weg.push({ a: ex, color }); else ignoriert++; return; }
@@ -1248,7 +1265,10 @@ function doImport() {
   });
   R.weg.forEach(w => { w.a.status = "erledigt"; w.a.farbe = w.color; log.weg.push({ id: w.a.id, nr: w.a.nr, obj: objName(w.a) }); });
   R.fehlt.forEach(a => { a.dispoFehlt = true; log.fehlt.push({ id: a.id, nr: a.nr, obj: objName(a) }); });
-  db.importLog = [log, ...(db.importLog || [])].slice(0, 10);
+  // Firestore erlaubt höchstens 1 MiB pro Dokument: lange Importlisten kürzen, Zahlen bleiben vollständig
+  const cap = arr => arr.slice(0, 150);
+  const logSafe = { ...log, neu: cap(log.neu), geaendert: cap(log.geaendert).map(g => ({ ...g, ch: (g.ch || []).slice(0, 6) })), weg: cap(log.weg), fehlt: cap(log.fehlt), zahl: { neu: log.neu.length, geaendert: log.geaendert.length, weg: log.weg.length, fehlt: log.fehlt.length } };
+  db.importLog = [logSafe, ...(db.importLog || [])].slice(0, 10);
   const zc = db.zeichner.length - zNeu;
   ui.imp = null; save(); Object.assign(ui, { view: "overview", statusF: "aktiv", ampel: "", zeichner: "", standort: "", q: "", gza: "alle" }); render();
   toast(log.neu.length + " neu, " + log.geaendert.length + " geändert" + (log.weg.length ? ", " + log.weg.length + " erledigt" : "") + (zc > 0 ? ", " + zc + " Zeichner angelegt" : ""));
@@ -1366,13 +1386,14 @@ document.addEventListener("click", e => {
   const gl = e.target.closest("[data-gate]");
   if (gl) { e.preventDefault(); const g = gl.dataset.gate; if (g === "logout") FB.AU.signOut(FB.auth); else if (g === "reload") location.reload(); else if (g === "resend") FB.AU.sendEmailVerification(FB.auth.currentUser).then(() => gate("verify", FB.auth.currentUser.email, "Mail wurde erneut gesendet.")); else gate(g, $("#gate [name=email]")?.value || ""); return; }
   if (e.target.id === "more") { $("#more").hidden = true; return; }
-  const el = e.target.closest("[data-view],[data-gza],[data-open],[data-act],[data-goto],[data-evz],[data-delz],[data-dels],[data-delhol],[data-delfarbe],[data-addabs],[data-abs],[data-pl],[data-calmode],[data-calnav],[data-calday],[data-ustat],[data-udel]");
+  const el = e.target.closest("[data-view],[data-gza],[data-open],[data-act],[data-goto],[data-evz],[data-delz],[data-dels],[data-delhol],[data-delfarbe],[data-addabs],[data-abs],[data-pl],[data-calmode],[data-calpreset],[data-calnav],[data-calday],[data-ustat],[data-udel]");
   if (!el) return; if (e.target.closest("[data-stop]") && !el.closest("[data-stop]")) return;
   const d = el.dataset;
   if (d.view) { e.preventDefault(); return go(d.view); }
   if (d.gza) { ui.gza = d.gza; return render(); }
   if (d.pl !== undefined) { ui.planOff = d.pl === "0" ? 0 : ui.planOff + +d.pl; return render(); }
   if (d.calmode) { ui.calMode = d.calmode; return render(); }
+  if (d.calpreset) { ui.calTypes = { ...CAL_PRESET[d.calpreset] }; return render(); }
   if (d.calnav !== undefined) { const n = +d.calnav; if (!n) ui.calDate = todayS(); else if (ui.calMode === "monat") { const x = toD(ui.calDate || todayS()); ui.calDate = toS(new Date(x.getFullYear(), x.getMonth() + n, 1, 12)); } else ui.calDate = addDays(ui.calDate || todayS(), n * (ui.calMode === "woche" && !isMobile() ? 7 : 1)); return render(); }
   if (d.open) return openOrder(d.open);
   if (d.calday) { ui.calDate = d.calday; if (!isMobile()) ui.calMode = "tag"; return render(); }
@@ -1468,7 +1489,7 @@ window.addEventListener("afterprint", () => { $("#print").innerHTML = ""; });
 /* ================= Start ================= */
 if (FIREBASE_CONFIG) {
   db = { v: 2, settings: defaults(), standorte: DEFAULT_STANDORTE(), zeichner: [], auftraege: [], importLog: [] };
-  gate("login"); $("#gate").innerHTML = `<div class="gate"><div class="brand"><span class="logo">PE</span><div>Planungszentrale</div></div><div class="msg">Wird geladen …</div></div>`;
+  gate("login"); $("#gate").innerHTML = `<div class="gate"><div class="brand"><svg class="logo" viewBox="0 0 44 44" role="img" aria-label="PE Fabrikation"><rect width="44" height="44" rx="10" fill="#2457C5"/><text x="22" y="22" text-anchor="middle" font-family="Barlow Condensed,Arial,sans-serif" font-weight="700" font-size="17" fill="#fff">PE</text><text x="22" y="34" text-anchor="middle" font-family="Arial,sans-serif" font-size="4.6" letter-spacing=".3" fill="#fff">FABRIKATION</text></svg><div>Planungszentrale</div></div><div class="msg">Wird geladen …</div></div>`;
   fbStart().catch(e => { console.error(e); $("#gate").innerHTML = `<div class="gate"><h2>Verbindung fehlgeschlagen</h2><div class="msg err">${esc(e.message)}</div></div>`; });
 } else { loadLocal(); render(); }
 </script>
