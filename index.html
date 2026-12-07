@@ -528,7 +528,7 @@ async function fbStart() {
   async function handleAuth(user) {
     FB.unsub.forEach(u => u()); FB.unsub = [];
     if (!user) return gate("login");
-    if (!user.emailVerified) return gate("verify", user.email);
+    if (!user.emailVerified) { await user.reload().catch(() => {}); if (!user.emailVerified) return gate("verify", user.email); }
     await user.getIdToken(true); // frisches Token, damit die Regeln email_verified sehen
     const email = (user.email || "").toLowerCase(); const ref = F.doc(fs, "users", user.uid);
     let snap = await F.getDoc(ref);
@@ -575,7 +575,7 @@ function gate(mode, email = "", msg = "", err = false) {
   } else {
     const txt = { verify: "Bitte bestätige zuerst deine E-Mail-Adresse über den Link, den wir dir geschickt haben. Danach hier neu anmelden.", pending: "Dein Konto ist erstellt und wartet auf die Freigabe durch Ramon Felber. Du bekommst Zugriff, sobald er dich freigibt.", blocked: "Dein Zugang ist gesperrt. Bitte melde dich bei Ramon Felber." }[mode];
     G.innerHTML = `<div class="gate">${head}<h2>${mode === "verify" ? "E-Mail bestätigen" : mode === "pending" ? "Freigabe ausstehend" : "Gesperrt"}</h2><p class="muted">${esc(email)}</p><div class="msg">${txt}</div>${m}
-      ${mode === "verify" ? `<button class="btn" data-gate="resend">Bestätigungs-Mail erneut senden</button>` : ""}${mode === "pending" ? `<button class="btn" data-gate="reload">Erneut prüfen</button>` : ""}<button class="btn ghost" data-gate="logout">Abmelden</button></div>`;
+      ${mode === "verify" ? `<button class="btn" data-gate="resend">Bestätigungs-Mail erneut senden</button>` : ""}${mode === "pending" || mode === "verify" ?`<button class="btn" data-gate="reload">Erneut prüfen</button>` : ""}<button class="btn ghost" data-gate="logout">Abmelden</button></div>`;
   }
 }
 async function gateSubmit(f) {
