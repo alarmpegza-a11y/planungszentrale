@@ -1599,6 +1599,7 @@ document.addEventListener("input", e => {
 /* ===== Bemerkungen der Zeichner & manuelle Priorität ===== */
 const isMyZ = a => !!me.rechte?.zeichnerId && a.zeichnerId === me.rechte.zeichnerId;
 const canBem = a => !!me.admin || isMyZ(a);
+function refreshOrderDlg(a) { if (document.querySelector("#dialog[open]") && editId === a.id) openOrder(a.id); render(); }
 async function auftragWrite(a, keys) { if (!FB) { save(); return; }
   const { fs, F } = FB; const data = {};
   keys.forEach(k => { data[k] = a[k] ?? (k === "bemerkungen" ? [] : ""); });
