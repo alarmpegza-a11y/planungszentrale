@@ -808,7 +808,7 @@ function rPrio(C) {
 }
 
 /* ================= Ausmass (für Christian) ================= */
-function ausList() { const L = visible().filter(a => a.ausSenden || (a.status === "pla" && !a.ausEntscheid)).map(a => ({ a, c: calc(a), k: check(a) })); const s = ui.ausSort; L.sort((x, y) => String(sortKey(x, s)).localeCompare(String(sortKey(y, s)))); return L; }
+function ausList() { const L = visible().filter(a => a.ausSenden || (a.kuerzel === "AUS" && !a.ausEntscheid)).map(a => ({ a, c: calc(a), k: check(a) })); const s = ui.ausSort; L.sort((x, y) => String(sortKey(x, s)).localeCompare(String(sortKey(y, s)))); return L; }
 function rAusmass() {
   const L = ausList();
   return `<div class="filters"><select id="fAusSort">${SORTS.filter(s => s[0] !== "status").map(s => `<option value="${s[0]}" ${ui.ausSort === s[0] ? "selected" : ""}>Sortieren: ${s[1]}</option>`).join("")}</select>${can("export") ? `<button class="btn primary" data-act="pdfAus">Als PDF exportieren</button>` : ""}</div>
@@ -816,7 +816,7 @@ function rAusmass() {
   ${L.length ? `<div class="cards">${L.map(x => `<div class="ausrow" data-stop>${cardHtml(x)}${x.a.ausNotiz ? `<div style="font-size:12px;background:#FFF7DB;border-radius:6px;padding:4px 8px"><b>Notiz:</b> ${esc(x.a.ausNotiz)}</div>` : ""}<div class="ausbtn">${can("auftraege") ? `<button class="btn small" data-ausent="${x.a.id}|detail">Gemäss Detailpläne zeichnen</button><button class="btn small" data-ausent="${x.a.id}|kein">Kein Ausmass</button>` : ""}</div></div>`).join("")}</div>` : `<div class="panel empty">Zurzeit keine offenen Aufträge mit «PLA erh.».</div>`}
 `;
 }
-function ausDone() { return visible().filter(a => a.status === "pla" && a.ausEntscheid && !a.ausSenden); }
+function ausDone() { return visible().filter(a => a.kuerzel === "AUS" && a.ausEntscheid && !a.ausSenden); }
 
 /* ================= Nachrichten ================= */
 const myZid = () => me.rechte?.zeichnerId || "";
@@ -1034,7 +1034,7 @@ function rPlan() {
   const task = a => { const c = calc(a), k = check(a); return `<div class="task ${k.lvl}" ${can("auftraege") ? `draggable="true" data-drag="${a.id}"` : ""} data-open="${a.id}" title="${esc(k.txt)}"><div class="t">${esc(objName(a))}</div>${teil(a) ? `<div class="m" style="color:var(--ink-2);font-weight:600">${esc(teil(a))}</div>` : ""}<div class="m">${c.dlLabel} ${fmtDW(c.deadline)} · ${stundenFehlen(a) ? '<b style="color:var(--warn)">Std. fehlen</b>' : fmtH(c.zStd)} · ${STATUS_KURZ[a.status]}</div><div class="m">Lief. ${fmtD(a.liefer)} · Prod. ab ${fmtD(c.prodStart)}${termin(a) === "prov" ? " · prov." : ""}</div></div>`; };
   const inWeek = (arr, w) => arr.filter(a => { const g = calc(a).deadline; return g >= w.mon && g <= addDays(w.mon, 6); }).sort((x, y) => calc(x).deadline.localeCompare(calc(y).deadline));
   const absHtml = (z, w) => (z.abwesend || []).filter(x => x.bis >= w.mon && x.von <= w.fri).map(x => `<span class="abs" style="background:${absT(x.typ)[2]}" ${can("zeichner") ? `data-abs="${z.id}|${x.id}"` : ""}>${absT(x.typ)[1]}${Number(x.anteil) < 100 ? " " + x.anteil + "%" : ""} · ${fmtD(x.von < w.mon ? w.mon : x.von)}–${fmtD(x.bis > w.fri ? w.fri : x.bis)}</span>`).join("");
-  const loadHtml = (z, w) => { const r = weekLoad(z, w.mon); return `<div class="load" title="${fmtH(r.l)} von ${fmtH(r.c)}"><span>${r.c ? Math.round((r.l / r.c) * (Number(z.pensum) || 100)) + "%" : r.l ? "!" : "–"}</span><div class="pbar"><i style="width:${Math.min(100, Math.round((r.p || 0) * 100))}%;background:${lvlColor(r.p)}"></i></div><span>${r1(r.l)}/${r1(r.c)} h</span></div>`; };
+  const loadHtml = (z, w) => { const r = weekLoad(z, w.mon); return `<div class="load" title="${fmtH(r.l)} von ${fmtH(r.c)}"><span>${!me.admin ? "" : (r.c ? Math.round((r.l / r.c) * (Number(z.pensum) || 100)) + "%" : r.l ? "!" : "–")}</span><div class="pbar"><i style="width:${Math.min(100, Math.round((r.p || 0) * 100))}%;background:${lvlColor(r.p)}"></i></div><span>${r1(r.l)}/${r1(r.c)} h</span></div>`; };
   const rowsFor = []; const un = L.filter(a => !a.zeichnerId);
   if (un.length) rowsFor.push({ z: null, items: un });
   db.standorte.forEach(s => { const zs = db.zeichner.filter(z => z.standortId === s.id && z.aktiv && (me.admin || !me.rechte?.nurEigene || z.id === me.rechte.zeichnerId)); if (zs.length) rowsFor.push({ grp: s }); zs.forEach(z => rowsFor.push({ z, items: L.filter(a => a.zeichnerId === z.id) })); });
@@ -1563,7 +1563,7 @@ function parseClipboardHtml(html) {
 /* ===== Verteiler: Aufträge mit Kürzel AUS / ZEI, filterbar ===== */
 function rVerteiler() {
   const f = ui.vF || (ui.vF = { st: "aus", z: "", s: "", q: "" });
-  const base = visible().filter(a => a.status !== "erledigt" && a.status !== "gezeichnet" && (f.k ? a.kuerzel === f.k : (a.kuerzel === "AUS" || a.kuerzel === "ZEI")));
+  const base = visible().filter(a => a.status !== "erledigt" && a.status !== "gezeichnet" && !a.zeichnerId && (f.k ? a.kuerzel === f.k : (a.kuerzel === "AUS" || a.kuerzel === "ZEI")));
   const zOpts = db.zeichner.filter(z => z.aktiv).sort((x, y) => x.name.localeCompare(y.name)).map(z => `<option value="${z.id}" ${f.z === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("");
   const sOpts = db.standorte.map(s => `<option value="${s.id}" ${f.s === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("");
   const stOpts = [["", "AUS + ZEI"], ["AUS", "nur AUS"], ["ZEI", "nur ZEI"]].map(([v, l]) => `<option value="${v}" ${f.k === v ? "selected" : ""}>${l}</option>`).join("");
