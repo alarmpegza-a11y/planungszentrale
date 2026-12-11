@@ -462,7 +462,7 @@ function demo() {
 function blank() { return { id: uid(), key: "", nr: "", liefer: "", memo: "", memo2: "", kunde: "", projekt: "", strasse: "", plz: "", ort: "", hJ: 0, hK: 0, hL: 0, hM: 0, hManuell: false, elemente: 0, komplex: "durchschnitt", grad: "", zeichnerId: "", zManuell: false, standortId: "lachen", termin: "", terminManuell: "", gza: false, gzaMemo: "", gzaManuell: "", gzaAn: "", status: "offen", gesendet: "", zStdOverride: null, zStdMemo: null, startOverride: "", istStd: null, notiz: "", dispoInfo: "", dispoStatus: "", farbe: "", phase: "" }; }
 
 /* ================= Rechte ================= */
-const VIEW_KEYS = [["overview", "Übersicht"], ["prio", "Prioliste"], ["plan", "Wochenplanung"], ["kalender", "Kalender"], ["prov", "Prov. Termine"], ["ausmass", "Ausmass (PLA erh.)"], ["verkauf", "Auslastung Verkauf"], ["kalk", "Kalkulation"], ["eval", "Auswertung"], ["team", "Zeichner & Abwesenheiten"], ["data", "Import & Einstellungen"], ["nachrichten", "Nachrichten"], ["meine", "Meine Prioliste"]];
+const VIEW_KEYS = [["overview", "Übersicht"], ["prio", "Prioliste"], ["plan", "Wochenplanung"], ["kalender", "Kalender"], ["prov", "Prov. Termine"], ["ausmass", "Ausmass (PLA erh.)"], ["verkauf", "Auslastung Verkauf"], ["kalk", "Kalkulation"], ["eval", "Auswertung"], ["team", "Zeichner & Abwesenheiten"], ["data", "Import & Einstellungen"], ["nachrichten", "Nachrichten"], ["meine", "Meine Prioliste"], ["verteiler", "Verteiler"]];
 const EDIT_KEYS = [["import", "Tourendispo einlesen"], ["auftraege", "Aufträge bearbeiten / zuteilen"], ["zeichner", "Zeichner & Abwesenheiten bearbeiten"], ["einstellungen", "Einstellungen & Kalkulation ändern"], ["export", "Excel / PDF exportieren"]];
 const allTrue = keys => Object.fromEntries(keys.map(k => [k[0], true]));
 const PRESETS = {
@@ -677,7 +677,7 @@ const pens = z => Number(z.pensum) > 100 ? z.pensum + " % (" + r1(z.pensum / 100
 const statusChip = a => `<span class="chip st-${a.status}" title="${esc(statusName(a.status))} · aus der Tourendispo">${STATUS_KURZ[a.status] || a.status}${a.grad ? " · " + a.grad : ""}</span>`;
 
 /* ================= Navigation ================= */
-const VIEWS = [["overview", "◫", "Übersicht", rOverview], ["prio", "⚑", "Prioliste", rPrio], ["plan", "▦", "Wochenplanung", rPlan], ["kalender", "▤", "Kalender", rCal], ["prov", "⏳", "Prov. Termine", rProv], ["ausmass", "📐", "Ausmass (PLA erh.)", rAusmass], ["verkauf", "📈", "Auslastung Verkauf", rVerkauf], ["kalk", "Σ", "Kalkulation", rKalk], ["eval", "▥", "Auswertung", rEval], ["team", "♧", "Zeichner & Abwesenheiten", rTeam], ["data", "⇅", "Import & Einstellungen", rData], ["nachrichten", "✉", "Nachrichten", rNachr], ["meine", "⚑", "Meine Prioliste", rMeine], ["users", "🔑", "Benutzer & Rechte", rUsers]];
+const VIEWS = [["overview", "◫", "Übersicht", rOverview], ["prio", "⚑", "Prioliste", rPrio], ["plan", "▦", "Wochenplanung", rPlan], ["kalender", "▤", "Kalender", rCal], ["prov", "⏳", "Prov. Termine", rProv], ["ausmass", "📐", "Ausmass (PLA erh.)", rAusmass], ["verkauf", "📈", "Auslastung Verkauf", rVerkauf], ["kalk", "Σ", "Kalkulation", rKalk], ["eval", "▥", "Auswertung", rEval], ["team", "♧", "Zeichner & Abwesenheiten", rTeam], ["data", "⇅", "Import & Einstellungen", rData], ["nachrichten", "✉", "Nachrichten", rNachr], ["meine", "⚑", "Meine Prioliste", rMeine], ["verteiler", "⇄", "Verteiler", rVerteiler], ["users", "🔑", "Benutzer & Rechte", rUsers]];
 const BNAV_PREF = ["overview", "prio", "kalender", "plan", "prov", "ausmass", "verkauf"];
 function counts() {
   const L = visible().map(a => ({ a, k: check(a), c: calc(a) })); const t = todayS(); const fri = addDays(monday(t), 4);
@@ -1559,6 +1559,42 @@ function parseClipboardHtml(html) {
     [...tr.children].forEach((td, i) => { cells.push(td.textContent.replace(/[ \t\r\n\u00a0]+/g, " ").replace(/ ?\u2029 ?/g, "\n").trim()); attrs.push(td.getAttribute("x:num") || ""); const span = +td.getAttribute("colspan") || 1; for (let k = 1; k < span; k++) { cells.push(""); attrs.push(""); } if (i < 3 && !color) color = bgOf(td); });
     return { cells, attrs, color: isWhite(color) ? "" : color }; });
 }
+
+/* ===== Verteiler: Aufträge mit Kürzel AUS / ZEI, filterbar ===== */
+function rVerteiler() {
+  const f = ui.vF || (ui.vF = { st: "aus", z: "", s: "", q: "" });
+  const base = visible().filter(a => a.status !== "erledigt" && a.status !== "gezeichnet" && (f.st ? a.status === f.st : (a.status === "aus" || a.status === "pla" || a.status === "offen")));
+  const zOpts = db.zeichner.filter(z => z.aktiv).sort((x, y) => x.name.localeCompare(y.name)).map(z => `<option value="${z.id}" ${f.z === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("");
+  const sOpts = db.standorte.map(s => `<option value="${s.id}" ${f.s === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("");
+  const stOpts = [["", "AUS + ZEI (alle offenen)"], ["aus", "AUS erl."], ["pla", "PLA erh."], ["offen", "Offen"]].map(([v, l]) => `<option value="${v}" ${f.st === v ? "selected" : ""}>${l}</option>`).join("");
+  const q = (f.q || "").toLowerCase();
+  const L = base.filter(a => (!f.z || a.zeichnerId === f.z) && (!f.s || a.standortId === f.s) && (!q || (a.nr + " " + objName(a) + " " + (a.kunde || "") + " " + (a.ort || "")).toLowerCase().includes(q)))
+    .sort((x, y) => String(x.liefer || "9").localeCompare(String(y.liefer || "9")));
+  const head = `<div class="filters" style="align-items:center;flex-wrap:wrap;gap:8px">
+    <select id="vSt">${stOpts}</select>
+    <select id="vZ"><option value="">Alle Zeichner</option>${zOpts}</select>
+    <select id="vS"><option value="">Alle Standorte</option>${sOpts}</select>
+    <input id="vQ" type="search" placeholder="Auftrag, Objekt, Kunde …" value="${esc(f.q || "")}" style="min-width:220px">
+    <span class="spacer"></span><span class="hint" style="margin:0">${L.length} Aufträge</span></div>`;
+  if (!L.length) return head + `<div class="panel empty">Keine Aufträge für diesen Filter.</div>`;
+  const rows = L.map(a => `<tr data-open="${a.id}" style="cursor:pointer"><td>${esc(a.nr || "")}</td><td>${esc(objName(a))}</td><td>${esc(a.kunde || "")}</td><td>${esc(a.ort || "")}</td>
+    <td><span class="chip st-${a.status}">${esc(STATUS_KURZ[a.status] || a.status)}</span></td><td>${esc(zName(a.zeichnerId) || "–")}</td><td>${esc(sById(a.standortId)?.name || "")}</td><td>${fmtD(a.liefer)}</td>
+    <td>${a.notiz ? "✎" : ""}</td></tr>`).join("");
+  return head + `<div style="overflow-x:auto"><table class="grid"><thead><tr><th>Auftrag</th><th>Objekt</th><th>Kunde</th><th>Ort</th><th>Status</th><th>Zeichner</th><th>Standort</th><th>Lieferung</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+document.addEventListener("change", e => {
+  const f = ui.vF || (ui.vF = { st: "aus", z: "", s: "", q: "" });
+  if (e.target.id === "vSt") f.st = e.target.value;
+  else if (e.target.id === "vZ") f.z = e.target.value;
+  else if (e.target.id === "vS") f.s = e.target.value;
+  else return;
+  render();
+});
+document.addEventListener("input", e => {
+  if (e.target.id !== "vQ") return;
+  const f = ui.vF || (ui.vF = { st: "aus", z: "", s: "", q: "" });
+  f.q = e.target.value; clearTimeout(window._vT); window._vT = setTimeout(render, 220);
+});
 
 /* ===== Notiz am Auftrag (Ausmesser / Admin) ===== */
 const AUSMESSER_MAIL = "ausmesser@pe-fabrikation.ch";
