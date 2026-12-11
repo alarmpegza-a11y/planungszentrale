@@ -1560,6 +1560,23 @@ function parseClipboardHtml(html) {
     return { cells, attrs, color: isWhite(color) ? "" : color }; });
 }
 
+/* ===== Notiz am Auftrag (Ausmesser / Admin) ===== */
+const AUSMESSER_MAIL = "ausmesser@pe-fabrikation.ch";
+const isAusm = () => String(me.email || "").toLowerCase() === AUSMESSER_MAIL;
+const canNotiz = () => !!me.admin || isAusm();
+async function notizWrite(a) {
+  const { fs, F } = FB;
+  await F.updateDoc(F.doc(fs, "auftraege", a.id), fsEnc({ notiz: a.notiz || "", notizVon: a.notizVon || "", notizAm: a.notizAm || "" }));
+  lastSaved.set("auftraege/" + a.id, JSON.stringify(strip(a)));
+}
+function notizHtml(a) {
+  if (!canNotiz()) return a.notiz ? `<div class="full" style="margin-bottom:10px"><div class="sec">Notiz</div><div style="white-space:pre-wrap">${esc(a.notiz)}</div><div style="font-size:12px;color:var(--ink-3)">${esc(a.notizVon || "")}${a.notizAm ? " · " + fmtD(a.notizAm) : ""}</div></div>` : "";
+  return `<div class="full" style="margin-bottom:10px"><div class="sec">Notiz (Ausmesser / Admin)</div>
+    <textarea id="notizTxt" style="width:100%;min-height:60px;font-family:inherit" placeholder="Notiz für den Zeichner …">${esc(a.notiz || "")}</textarea>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px;flex-wrap:wrap"><span style="font-size:12px;color:var(--ink-3)">${a.notizVon ? "Zuletzt: " + esc(a.notizVon) + (a.notizAm ? " · " + fmtD(a.notizAm) : "") : ""}</span>
+    <span style="display:flex;gap:8px">${a.notiz ? `<button type="button" class="btn small" data-act="notizDel" data-id="${a.id}">Notiz löschen</button>` : ""}<button type="button" class="btn small primary" data-act="notizSave" data-id="${a.id}">Notiz speichern</button></span></div></div>`;
+}
+
 /* ================= Dialoge ================= */
 let editId = null, mode = "order", absCtx = null;
 function ausHistHtml(a) {
@@ -1577,7 +1594,7 @@ function openOrder(id) {
   $("#modalSubtitle").textContent = id ? [a.nr, a.kunde, sById(a.standortId)?.name].filter(Boolean).join(" · ") : "Pflicht: Projekt und Lieferdatum";
   $("#del").hidden = !id || ro; $("#submit").hidden = ro; $("#error").textContent = "";
   const n = v => v === null || v === undefined || v === 0 ? "" : v; const imp = !!a.key; const R = ro ? "disabled" : ""; const RI = (ro || imp) ? "readonly" : "";
-  $("#fields").innerHTML = `<div class="chain" id="chain"></div>${ausHistHtml(a)}
+  $("#fields").innerHTML = `<div class="chain" id="chain"></div>${ausHistHtml(a)}${notizHtml(a)}
     ${a.memo || a.memo2 || a.dispoInfo || a.dispoStatus ? `<div class="full memo"><b>Tourendispo</b>${a.memo ? "\nMemo B: " + esc(a.memo) : ""}${a.memo2 ? "\nMemo C: " + esc(a.memo2) : ""}${a.dispoStatus ? "\nStatus O: " + esc(a.dispoStatus) : ""}${a.dispoInfo ? "\nInfo: " + esc(a.dispoInfo) : ""}</div>` : ""}
     <div class="sec">Objekt</div>
     <label>Auftrag<input name="nr" value="${esc(a.nr)}" ${RI}></label><label>Projekt / Objekt<input name="projekt" value="${esc(a.projekt)}" required ${RI}></label>
@@ -1691,7 +1708,8 @@ document.addEventListener("click", e => {
     case "showAll": Object.assign(ui, { statusF: "", ampel: "", zeichner: "", standort: "", q: "", gza: "alle" }); render(); break;
     case "msgSend": { if (!isMgr()) break; const txt = ($("#msgTxt")?.value || "").trim(); if (!txt) return toast("Bitte Text eingeben."); const to = $("#msgTo")?.value || ""; const n = sendMsg({ an: to.startsWith("z:") ? to.slice(2) : "", anUid: to.startsWith("u:") ? to.slice(2) : "", auftragId: $("#msgAuf")?.value || "", text: txt }); if (ui.drafts) delete ui.drafts._new; ui.chatNew = false; ui.chatSel = n.id; toast("Nachricht gesendet"); render(); break; }
     case "msgCancel": ui.replyTo = null; break;
-    case "chatDel": { if (!isMgr()) break; const ids = (db.nachrichten || []).filter(n => n.id === d.thread || n.thread === d.thread).map(n => n.id); if (!ids.length) break; if (!confirm(`Chat mit ${ids.length} Nachricht(en) endgültig löschen?`)) break; db.nachrichten = db.nachrichten.filter(n => !ids.includes(n.id)); ui.chatSel = ""; save(); toast("Chat gelöscht"); render(); break; }
+    case "notizSave": { if (!canNotiz()) break; const a = db.auftraege.find(x => x.id === d.id); if (!a) break; const txt = ($("#notizTxt")?.value || "").trim(); a.notiz = txt; a.notizVon = txt ? (me.email || "") : ""; a.notizAm = txt ? todayS() : ""; notizWrite(a).then(() => { toast("Notiz gespeichert"); render(); }).catch(e => toast("Notiz fehlgeschlagen: " + (e.code || e.message))); break; }
+    case "notizDel": { if (!canNotiz()) break; const a = db.auftraege.find(x => x.id === d.id); if (!a || !confirm("Notiz löschen?")) break; a.notiz = ""; a.notizVon = ""; a.notizAm = ""; notizWrite(a).then(() => { toast("Notiz gelöscht"); render(); }).catch(e => toast("Löschen fehlgeschlagen: " + (e.code || e.message))); break; }    case "chatDel": { if (!isMgr()) break; const ids = (db.nachrichten || []).filter(n => n.id === d.thread || n.thread === d.thread).map(n => n.id); if (!ids.length) break; if (!confirm(`Chat mit ${ids.length} Nachricht(en) endgültig löschen?`)) break; db.nachrichten = db.nachrichten.filter(n => !ids.includes(n.id)); ui.chatSel = ""; save(); toast("Chat gelöscht"); render(); break; }
     case "ausReset": { if (!isMgr()) break; const a = db.auftraege.find(x => x.id === d.id); if (!a) break; if (!confirm("Ausmesser-Markierung zurücksetzen? Der Auftrag kommt zurück in die Ausmass-Liste.")) break; a.ausSenden = false; a.ausEntscheid = ""; a.ausDatum = ""; sendMsg({ auftragId: a.id, typ: "ausmass", text: "Ramon Felber: Markierung zurückgesetzt – bitte neu prüfen" }); save(); toast("Markierung zurückgesetzt"); render(); break; }
     case "threadSend": { const r = (db.nachrichten || []).find(n => n.id === d.thread); const ta = document.querySelector(`textarea[data-draft="${d.thread}"]`); const txt = (ta?.value || "").trim(); if (!r || !txt) return; let o; if (isMgr()) { const v = document.querySelector(`[data-thto="${d.thread}"]`)?.value || "all"; o = v.startsWith("u:") ? { an: "", anUid: v.slice(2) } : r.vonUid === me.uid ? { an: r.an || "", anUid: r.anUid || "" } : { an: "", anUid: "" }; } else o = { an: "admin", anUid: "" }; sendMsg({ thread: r.id, ...o, auftragId: r.auftragId || "", typ: "antwort", text: txt }); if (ui.drafts) delete ui.drafts[d.thread]; ui.chatFocus = true; render(); break; }
     case "shareSend": { if (!isMgr()) break; const a = db.auftraege.find(x => x.id === ui.shareId); const txt = ($("#shareTxt")?.value || "").trim(); if (!a) return; sendMsg({ an: $("#shareTo")?.value || "", auftragId: a.id, typ: "teilen", text: txt || "Auftrag geteilt" }); $("#shareDlg")?.close(); toast("Auftrag geteilt"); break; }
