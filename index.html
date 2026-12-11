@@ -907,7 +907,7 @@ function rMeine() {
   if (!zid) return head + `<div class="panel empty">Dir ist noch kein Zeichner zugeordnet.</div>`;
   const L = visible().filter(a => a.zeichnerId === zid && a.status !== "erledigt" && a.status !== "gezeichnet")
     .map(a => ({ a, ...prioScore(a) }))
-    .sort((x, y) => y.tot - x.tot || String(x.c.deadline || "9").localeCompare(String(y.c.deadline || "9")));
+    .sort((x, y) => (Number(x.a.prioManuell) || 1e9) - (Number(y.a.prioManuell) || 1e9) || y.tot - x.tot || String(x.c.deadline || "9").localeCompare(String(y.c.deadline || "9")));
   if (!L.length) return head + `<div class="panel empty">Keine offenen Aufträge.</div>`;
   const rows = L.map((r, i) => {
     const a = r.a, c = r.c; const unread = (db.nachrichten || []).filter(n => n.auftragId === a.id && n.vonUid !== me.uid && isUnread(n)).length;
@@ -1596,6 +1596,30 @@ document.addEventListener("input", e => {
   f.q = e.target.value; clearTimeout(window._vT); window._vT = setTimeout(render, 220);
 });
 
+/* ===== Bemerkungen der Zeichner & manuelle Priorität ===== */
+const isMyZ = a => !!me.rechte?.zeichnerId && a.zeichnerId === me.rechte.zeichnerId;
+const canBem = a => !!me.admin || isMyZ(a);
+async function auftragWrite(a, keys) {
+  const { fs, F } = FB; const data = {};
+  keys.forEach(k => { data[k] = a[k] ?? (k === "bemerkungen" ? [] : ""); });
+  await F.updateDoc(F.doc(fs, "auftraege", a.id), fsEnc(data));
+  lastSaved.set("auftraege/" + a.id, JSON.stringify(strip(a)));
+}
+function bemHtml(a) {
+  const list = a.bemerkungen || [];
+  const admin = !!me.admin;
+  const items = list.map(b => `<div style="border-bottom:1px solid var(--line);padding:6px 0"><div style="font-size:12px;color:var(--ink-3)">${esc(b.vonName || "")}${b.at ? " · " + fmtD(b.at.slice(0, 10)) : ""}</div>
+    <div style="white-space:pre-wrap">${esc(b.text)}</div>
+    ${(admin || b.vonUid === me.uid) ? `<div style="margin-top:3px"><button type="button" class="btn small" data-act="bemEdit" data-id="${a.id}" data-bem="${b.id}">Bearbeiten</button> <button type="button" class="btn small" data-act="bemDel" data-id="${a.id}" data-bem="${b.id}">Löschen</button></div>` : ""}</div>`).join("");
+  const prio = admin
+    ? `<div class="full" style="margin-bottom:10px"><div class="sec">Priorität (manuell, 1 = zuerst)</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input id="prioMan" type="number" min="1" step="1" value="${a.prioManuell || ""}" style="width:90px"><button type="button" class="btn small" data-act="prioSave" data-id="${a.id}">Priorität speichern</button><span style="font-size:12px;color:var(--ink-3)">leer = automatische Reihenfolge</span></div></div>`
+    : (a.prioManuell ? `<div class="full" style="margin-bottom:10px"><b>Priorität (manuell):</b> ${esc(a.prioManuell)}</div>` : "");
+  const form = canBem(a)
+    ? `<div style="margin-top:6px"><textarea id="bemTxt" style="width:100%;min-height:50px;font-family:inherit" placeholder="Bemerkung zum Auftrag …"></textarea><div style="text-align:right;margin-top:4px"><button type="button" class="btn small primary" data-act="bemAdd" data-id="${a.id}">Bemerkung hinzufügen</button></div></div>`
+    : "";
+  return `${prio}<div class="full" style="margin-bottom:10px"><div class="sec">Bemerkungen Zeichner</div>${items || '<div style="color:var(--ink-3)">Noch keine Bemerkungen.</div>'}${form}</div>`;
+}
+
 /* ===== Notiz am Auftrag (Ausmesser / Admin) ===== */
 const AUSMESSER_MAIL = "ausmesser@pe-fabrikation.ch";
 const isAusm = () => String(me.email || "").toLowerCase() === AUSMESSER_MAIL;
@@ -1630,7 +1654,7 @@ function openOrder(id) {
   $("#modalSubtitle").textContent = id ? [a.nr, a.kunde, sById(a.standortId)?.name].filter(Boolean).join(" · ") : "Pflicht: Projekt und Lieferdatum";
   $("#del").hidden = !id || ro; $("#submit").hidden = ro; $("#error").textContent = "";
   const n = v => v === null || v === undefined || v === 0 ? "" : v; const imp = !!a.key; const R = ro ? "disabled" : ""; const RI = (ro || imp) ? "readonly" : "";
-  $("#fields").innerHTML = `<div class="chain" id="chain"></div>${ausHistHtml(a)}${notizHtml(a)}
+  $("#fields").innerHTML = `<div class="chain" id="chain"></div>${ausHistHtml(a)}${notizHtml(a)}${bemHtml(a)}
     ${a.memo || a.memo2 || a.dispoInfo || a.dispoStatus ? `<div class="full memo"><b>Tourendispo</b>${a.memo ? "\nMemo B: " + esc(a.memo) : ""}${a.memo2 ? "\nMemo C: " + esc(a.memo2) : ""}${a.dispoStatus ? "\nStatus O: " + esc(a.dispoStatus) : ""}${a.dispoInfo ? "\nInfo: " + esc(a.dispoInfo) : ""}</div>` : ""}
     <div class="sec">Objekt</div>
     <label>Auftrag<input name="nr" value="${esc(a.nr)}" ${RI}></label><label>Projekt / Objekt<input name="projekt" value="${esc(a.projekt)}" required ${RI}></label>
@@ -1744,7 +1768,10 @@ document.addEventListener("click", e => {
     case "showAll": Object.assign(ui, { statusF: "", ampel: "", zeichner: "", standort: "", q: "", gza: "alle" }); render(); break;
     case "msgSend": { if (!isMgr()) break; const txt = ($("#msgTxt")?.value || "").trim(); if (!txt) return toast("Bitte Text eingeben."); const to = $("#msgTo")?.value || ""; const n = sendMsg({ an: to.startsWith("z:") ? to.slice(2) : "", anUid: to.startsWith("u:") ? to.slice(2) : "", auftragId: $("#msgAuf")?.value || "", text: txt }); if (ui.drafts) delete ui.drafts._new; ui.chatNew = false; ui.chatSel = n.id; toast("Nachricht gesendet"); render(); break; }
     case "msgCancel": ui.replyTo = null; break;
-    case "notizSave": { if (!canNotiz()) break; const a = db.auftraege.find(x => x.id === d.id); if (!a) break; const txt = ($("#notizTxt")?.value || "").trim(); a.notiz = txt; a.notizVon = txt ? (me.email || "") : ""; a.notizAm = txt ? todayS() : ""; notizWrite(a).then(() => { toast("Notiz gespeichert"); render(); }).catch(e => toast("Notiz fehlgeschlagen: " + (e.code || e.message))); break; }
+    case "prioSave": { if (!me.admin) break; const a = db.auftraege.find(x => x.id === d.id); if (!a) break; const v = parseInt($("#prioMan")?.value, 10); a.prioManuell = v > 0 ? v : ""; auftragWrite(a, ["prioManuell"]).then(() => { toast("Priorität gespeichert"); render(); }).catch(e => toast("Speichern fehlgeschlagen: " + (e.code || e.message))); break; }
+    case "bemAdd": { const a = db.auftraege.find(x => x.id === d.id); if (!a || !canBem(a)) break; const txt = ($("#bemTxt")?.value || "").trim(); if (!txt) break; a.bemerkungen = [...(a.bemerkungen || []), { id: uid(), at: new Date().toISOString(), vonUid: me.uid, vonName: me.email || "", text: txt }]; auftragWrite(a, ["bemerkungen"]).then(() => { toast("Bemerkung gespeichert"); render(); }).catch(e => toast("Speichern fehlgeschlagen: " + (e.code || e.message))); break; }
+    case "bemEdit": { const a = db.auftraege.find(x => x.id === d.id); const b = a && (a.bemerkungen || []).find(x => x.id === d.bem); if (!b || !(me.admin || b.vonUid === me.uid)) break; const t = prompt("Bemerkung bearbeiten:", b.text); if (t === null || !t.trim()) break; b.text = t.trim(); auftragWrite(a, ["bemerkungen"]).then(() => { toast("Bemerkung geändert"); render(); }).catch(e => toast("Speichern fehlgeschlagen: " + (e.code || e.message))); break; }
+    case "bemDel": { const a = db.auftraege.find(x => x.id === d.id); const b = a && (a.bemerkungen || []).find(x => x.id === d.bem); if (!b || !(me.admin || b.vonUid === me.uid)) break; if (!confirm("Bemerkung löschen?")) break; a.bemerkungen = a.bemerkungen.filter(x => x.id !== d.bem); auftragWrite(a, ["bemerkungen"]).then(() => { toast("Bemerkung gelöscht"); render(); }).catch(e => toast("Löschen fehlgeschlagen: " + (e.code || e.message))); break; }    case "notizSave": { if (!canNotiz()) break; const a = db.auftraege.find(x => x.id === d.id); if (!a) break; const txt = ($("#notizTxt")?.value || "").trim(); a.notiz = txt; a.notizVon = txt ? (me.email || "") : ""; a.notizAm = txt ? todayS() : ""; notizWrite(a).then(() => { toast("Notiz gespeichert"); render(); }).catch(e => toast("Notiz fehlgeschlagen: " + (e.code || e.message))); break; }
     case "notizDel": { if (!canNotiz()) break; const a = db.auftraege.find(x => x.id === d.id); if (!a || !confirm("Notiz löschen?")) break; a.notiz = ""; a.notizVon = ""; a.notizAm = ""; notizWrite(a).then(() => { toast("Notiz gelöscht"); render(); }).catch(e => toast("Löschen fehlgeschlagen: " + (e.code || e.message))); break; }    case "chatDel": { if (!isMgr()) break; const ids = (db.nachrichten || []).filter(n => n.id === d.thread || n.thread === d.thread).map(n => n.id); if (!ids.length) break; if (!confirm(`Chat mit ${ids.length} Nachricht(en) endgültig löschen?`)) break; db.nachrichten = db.nachrichten.filter(n => !ids.includes(n.id)); ui.chatSel = ""; save(); toast("Chat gelöscht"); render(); break; }
     case "ausReset": { if (!isMgr()) break; const a = db.auftraege.find(x => x.id === d.id); if (!a) break; if (!confirm("Ausmesser-Markierung zurücksetzen? Der Auftrag kommt zurück in die Ausmass-Liste.")) break; a.ausSenden = false; a.ausEntscheid = ""; a.ausDatum = ""; sendMsg({ auftragId: a.id, typ: "ausmass", text: "Ramon Felber: Markierung zurückgesetzt – bitte neu prüfen" }); save(); toast("Markierung zurückgesetzt"); render(); break; }
     case "threadSend": { const r = (db.nachrichten || []).find(n => n.id === d.thread); const ta = document.querySelector(`textarea[data-draft="${d.thread}"]`); const txt = (ta?.value || "").trim(); if (!r || !txt) return; let o; if (isMgr()) { const v = document.querySelector(`[data-thto="${d.thread}"]`)?.value || "all"; o = v.startsWith("u:") ? { an: "", anUid: v.slice(2) } : r.vonUid === me.uid ? { an: r.an || "", anUid: r.anUid || "" } : { an: "", anUid: "" }; } else o = { an: "admin", anUid: "" }; sendMsg({ thread: r.id, ...o, auftragId: r.auftragId || "", typ: "antwort", text: txt }); if (ui.drafts) delete ui.drafts[d.thread]; ui.chatFocus = true; render(); break; }
