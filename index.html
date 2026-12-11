@@ -1367,7 +1367,7 @@ function hoursFromC(t) { const s = String(t || ""); const m = s.match(/(\d+(?:[.
 function plName(raw) { const s = String(raw || "").trim(); if (!s) return null; const m = s.match(/^(\d+)\s+(.*)$/); const nr = m ? m[1] : ""; const n = (m ? m[2] : s).replace(/\d+/g, " ").replace(/([a-zäöü])([A-ZÄÖÜ])/g, "$1 $2").replace(/\s+/g, " ").trim(); return { nr, name: n || s, raw: s }; }
 /* Spalte O: «PLA. erh. E», «AUS erl. M», «GZA ges. S», «KOR erh.» */
 function readO(o) {
-  const s = String(o || "").trim(); const r = { stO: "", grad: "" }; if (!s || /^[xp]$/i.test(s)) return r;
+  const s = String(o || "").trim(); const r = { stO: "", grad: "", kuerzel: "" }; if (/^x$/i.test(s)) r.kuerzel = "AUS"; else if (/^p$/i.test(s)) r.kuerzel = "ZEI"; if (!s || /^[xp]$/i.test(s)) return r;
   if (/kor\.?\s*erh/i.test(s)) r.stO = "kor"; else if (/gza\.?\s*ges/i.test(s)) r.stO = "gesendet"; else if (/aus\.?\s*erl/i.test(s)) r.stO = "aus"; else if (/pla\.?\s*erh/i.test(s)) r.stO = "pla";
   const g = s.match(/(?:erh\.?|erl\.?|ges\.?)\s*([EMS])\s*$/i) || s.match(/^([EMS])$/i); if (g) r.grad = g[1].toUpperCase();
   return r;
@@ -1451,7 +1451,7 @@ function convertAll() {
   return { out, weg, fehlt, ignoriert, doppelt, ohneDatum, von, bis };
 }
 function planned(p, a) {
-  const n = { key: p.key, nr: p.nr, liefer: p.liefer, memo: p.memo, memo2: p.memo2, kunde: p.kunde, projekt: p.projekt, strasse: p.strasse, plz: p.plz, ort: p.ort, standortId: p.standortId, farbe: p.farbe, phase: p.phase, termin: p.termin, terminManuell: "", gza: p.gza, gzaMemo: p.gzaBis, gzaAn: p.gzaAn, dispoInfo: p.dispoInfo, dispoStatus: p.dispoStatus, zStdMemo: p.zStdMemo, dispoFehlt: false, plRaw: p.pl?.raw || "" };
+  const n = { key: p.key, nr: p.nr, liefer: p.liefer, memo: p.memo, memo2: p.memo2, kunde: p.kunde, projekt: p.projekt, strasse: p.strasse, plz: p.plz, ort: p.ort, standortId: p.standortId, farbe: p.farbe, phase: p.phase, termin: p.termin, terminManuell: "", gza: p.gza, gzaMemo: p.gzaBis, gzaAn: p.gzaAn, dispoInfo: p.dispoInfo, dispoStatus: p.dispoStatus, kuerzel: p.kuerzel || "", zStdMemo: p.zStdMemo, dispoFehlt: false, plRaw: p.pl?.raw || "" };
   if (!p.stundenLeer) Object.assign(n, { hJ: p.hJ, hK: p.hK, hL: p.hL, hM: p.hM, hManuell: false });
   else if (!a || !a.hManuell) Object.assign(n, { hJ: 0, hK: 0, hL: 0, hM: 0 });
   if (p.elemente && !(a && a.eleManuell)) n.elemente = p.elemente;
@@ -1563,28 +1563,28 @@ function parseClipboardHtml(html) {
 /* ===== Verteiler: Aufträge mit Kürzel AUS / ZEI, filterbar ===== */
 function rVerteiler() {
   const f = ui.vF || (ui.vF = { st: "aus", z: "", s: "", q: "" });
-  const base = visible().filter(a => a.status !== "erledigt" && a.status !== "gezeichnet" && (f.st ? a.status === f.st : (a.status === "aus" || a.status === "pla" || a.status === "offen")));
+  const base = visible().filter(a => a.status !== "erledigt" && a.status !== "gezeichnet" && (f.k ? a.kuerzel === f.k : (a.kuerzel === "AUS" || a.kuerzel === "ZEI")));
   const zOpts = db.zeichner.filter(z => z.aktiv).sort((x, y) => x.name.localeCompare(y.name)).map(z => `<option value="${z.id}" ${f.z === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("");
   const sOpts = db.standorte.map(s => `<option value="${s.id}" ${f.s === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("");
-  const stOpts = [["", "AUS + ZEI (alle offenen)"], ["aus", "AUS erl."], ["pla", "PLA erh."], ["offen", "Offen"]].map(([v, l]) => `<option value="${v}" ${f.st === v ? "selected" : ""}>${l}</option>`).join("");
+  const stOpts = [["", "AUS + ZEI"], ["AUS", "nur AUS"], ["ZEI", "nur ZEI"]].map(([v, l]) => `<option value="${v}" ${f.k === v ? "selected" : ""}>${l}</option>`).join("");
   const q = (f.q || "").toLowerCase();
   const L = base.filter(a => (!f.z || a.zeichnerId === f.z) && (!f.s || a.standortId === f.s) && (!q || (a.nr + " " + objName(a) + " " + (a.kunde || "") + " " + (a.ort || "")).toLowerCase().includes(q)))
     .sort((x, y) => String(x.liefer || "9").localeCompare(String(y.liefer || "9")));
   const head = `<div class="filters" style="align-items:center;flex-wrap:wrap;gap:8px">
-    <select id="vSt">${stOpts}</select>
+    <select id="vK">${stOpts}</select>
     <select id="vZ"><option value="">Alle Zeichner</option>${zOpts}</select>
     <select id="vS"><option value="">Alle Standorte</option>${sOpts}</select>
     <input id="vQ" type="search" placeholder="Auftrag, Objekt, Kunde …" value="${esc(f.q || "")}" style="min-width:220px">
     <span class="spacer"></span><span class="hint" style="margin:0">${L.length} Aufträge</span></div>`;
   if (!L.length) return head + `<div class="panel empty">Keine Aufträge für diesen Filter.</div>`;
   const rows = L.map(a => `<tr data-open="${a.id}" style="cursor:pointer"><td>${esc(a.nr || "")}</td><td>${esc(objName(a))}</td><td>${esc(a.kunde || "")}</td><td>${esc(a.ort || "")}</td>
-    <td><span class="chip st-${a.status}">${esc(STATUS_KURZ[a.status] || a.status)}</span></td><td>${esc(zName(a.zeichnerId) || "–")}</td><td>${esc(sById(a.standortId)?.name || "")}</td><td>${fmtD(a.liefer)}</td>
+    <td><b>${esc(a.kuerzel || "")}</b></td><td><span class="chip st-${a.status}">${esc(STATUS_KURZ[a.status] || a.status)}</span></td><td>${esc(zName(a.zeichnerId) || "–")}</td><td>${esc(sById(a.standortId)?.name || "")}</td><td>${fmtD(a.liefer)}</td>
     <td>${a.notiz ? "✎" : ""}</td></tr>`).join("");
-  return head + `<div style="overflow-x:auto"><table class="grid"><thead><tr><th>Auftrag</th><th>Objekt</th><th>Kunde</th><th>Ort</th><th>Status</th><th>Zeichner</th><th>Standort</th><th>Lieferung</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return head + `<div style="overflow-x:auto"><table class="grid"><thead><tr><th>Auftrag</th><th>Objekt</th><th>Kunde</th><th>Ort</th><th>Kürzel</th><th>Status</th><th>Zeichner</th><th>Standort</th><th>Lieferung</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 document.addEventListener("change", e => {
   const f = ui.vF || (ui.vF = { st: "aus", z: "", s: "", q: "" });
-  if (e.target.id === "vSt") f.st = e.target.value;
+  if (e.target.id === "vK") f.k = e.target.value;
   else if (e.target.id === "vZ") f.z = e.target.value;
   else if (e.target.id === "vS") f.s = e.target.value;
   else return;
