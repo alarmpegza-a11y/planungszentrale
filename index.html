@@ -462,7 +462,7 @@ function demo() {
 function blank() { return { id: uid(), key: "", nr: "", liefer: "", memo: "", memo2: "", kunde: "", projekt: "", strasse: "", plz: "", ort: "", hJ: 0, hK: 0, hL: 0, hM: 0, hManuell: false, elemente: 0, komplex: "durchschnitt", grad: "", zeichnerId: "", zManuell: false, standortId: "lachen", termin: "", terminManuell: "", gza: false, gzaMemo: "", gzaManuell: "", gzaAn: "", status: "offen", gesendet: "", zStdOverride: null, zStdMemo: null, startOverride: "", istStd: null, notiz: "", dispoInfo: "", dispoStatus: "", farbe: "", phase: "" }; }
 
 /* ================= Rechte ================= */
-const VIEW_KEYS = [["overview", "Übersicht"], ["prio", "Prioliste"], ["plan", "Wochenplanung"], ["kalender", "Kalender"], ["prov", "Prov. Termine"], ["ausmass", "Ausmass (PLA erh.)"], ["verkauf", "Auslastung Verkauf"], ["kalk", "Kalkulation"], ["eval", "Auswertung"], ["team", "Zeichner & Abwesenheiten"], ["data", "Import & Einstellungen"], ["nachrichten", "Nachrichten"]];
+const VIEW_KEYS = [["overview", "Übersicht"], ["prio", "Prioliste"], ["plan", "Wochenplanung"], ["kalender", "Kalender"], ["prov", "Prov. Termine"], ["ausmass", "Ausmass (PLA erh.)"], ["verkauf", "Auslastung Verkauf"], ["kalk", "Kalkulation"], ["eval", "Auswertung"], ["team", "Zeichner & Abwesenheiten"], ["data", "Import & Einstellungen"], ["nachrichten", "Nachrichten"], ["meine", "Meine Prioliste"]];
 const EDIT_KEYS = [["import", "Tourendispo einlesen"], ["auftraege", "Aufträge bearbeiten / zuteilen"], ["zeichner", "Zeichner & Abwesenheiten bearbeiten"], ["einstellungen", "Einstellungen & Kalkulation ändern"], ["export", "Excel / PDF exportieren"]];
 const allTrue = keys => Object.fromEntries(keys.map(k => [k[0], true]));
 const PRESETS = {
@@ -473,7 +473,7 @@ const PRESETS = {
   lesen: { name: "Nur lesen", views: { ...allTrue(VIEW_KEYS), data: false }, edit: {}, nurEigene: false }
 };
 let me = { admin: true, local: true, email: "", rechte: { views: allTrue(VIEW_KEYS), edit: allTrue(EDIT_KEYS) } };
-const canView = v => me.admin || (v === "users" ? false : v === "nachrichten" ? true : !!me.rechte?.views?.[v]);
+const canView = v => me.admin || (v === "users" ? false : v === "nachrichten" ? true : v === "meine" ? !!me.rechte?.zeichnerId : !!me.rechte?.views?.[v]);
 const can = k => me.admin || !!me.rechte?.edit?.[k];
 function need(k) { if (can(k)) return true; toast("Dafür hast du keine Berechtigung."); return false; }
 
@@ -677,7 +677,7 @@ const pens = z => Number(z.pensum) > 100 ? z.pensum + " % (" + r1(z.pensum / 100
 const statusChip = a => `<span class="chip st-${a.status}" title="${esc(statusName(a.status))} · aus der Tourendispo">${STATUS_KURZ[a.status] || a.status}${a.grad ? " · " + a.grad : ""}</span>`;
 
 /* ================= Navigation ================= */
-const VIEWS = [["overview", "◫", "Übersicht", rOverview], ["prio", "⚑", "Prioliste", rPrio], ["plan", "▦", "Wochenplanung", rPlan], ["kalender", "▤", "Kalender", rCal], ["prov", "⏳", "Prov. Termine", rProv], ["ausmass", "📐", "Ausmass (PLA erh.)", rAusmass], ["verkauf", "📈", "Auslastung Verkauf", rVerkauf], ["kalk", "Σ", "Kalkulation", rKalk], ["eval", "▥", "Auswertung", rEval], ["team", "♧", "Zeichner & Abwesenheiten", rTeam], ["data", "⇅", "Import & Einstellungen", rData], ["nachrichten", "✉", "Nachrichten", rNachr], ["users", "🔑", "Benutzer & Rechte", rUsers]];
+const VIEWS = [["overview", "◫", "Übersicht", rOverview], ["prio", "⚑", "Prioliste", rPrio], ["plan", "▦", "Wochenplanung", rPlan], ["kalender", "▤", "Kalender", rCal], ["prov", "⏳", "Prov. Termine", rProv], ["ausmass", "📐", "Ausmass (PLA erh.)", rAusmass], ["verkauf", "📈", "Auslastung Verkauf", rVerkauf], ["kalk", "Σ", "Kalkulation", rKalk], ["eval", "▥", "Auswertung", rEval], ["team", "♧", "Zeichner & Abwesenheiten", rTeam], ["data", "⇅", "Import & Einstellungen", rData], ["nachrichten", "✉", "Nachrichten", rNachr], ["meine", "⚑", "Meine Prioliste", rMeine], ["users", "🔑", "Benutzer & Rechte", rUsers]];
 const BNAV_PREF = ["overview", "prio", "kalender", "plan", "prov", "ausmass", "verkauf"];
 function counts() {
   const L = visible().map(a => ({ a, k: check(a), c: calc(a) })); const t = todayS(); const fri = addDays(monday(t), 4);
@@ -883,6 +883,55 @@ function openShare(id) {
     <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" data-act="shareCancel">Abbrechen</button><button class="btn primary" type="button" data-act="shareSend">Senden</button></div></div>`;
   dlg.showModal();
 }
+/* ===== Meine Prioliste (Zeichner) ===== */
+const NEXT_STEP = { offen: "Unterlagen prüfen, Planung starten", pla: "Ausmass des Ausmessers abwarten", aus: "Planung zeichnen", gesendet: "GZA gesendet – Korrex abwarten", kor: "Produktionspläne fertigstellen" };
+function prioW() { const w = db.settings.prioW || { termin: 60, aufwand: 40 }; return { termin: Number(w.termin) || 0, aufwand: Number(w.aufwand) || 0 }; }
+function prioScore(a) {
+  const c = calc(a); const w = prioW(); const t = todayS();
+  const overdue = !c.ok || c.deadline < t;
+  const days = c.ok && !overdue ? Math.max(1, workdaysBetween(t, c.deadline).length) : 0;
+  const rem = c.zStd || 0;
+  const tS = overdue ? 1 : Math.max(0, 1 - days / 20);
+  const aS = overdue ? 1 : Math.min(1, (rem / Math.max(1, days)) / 8);
+  const sum = Math.max(1, w.termin + w.aufwand);
+  const tot = (w.termin * tS + w.aufwand * aS) / sum;
+  return { tot, days, rem, c, overdue };
+}
+function rMeine() {
+  const zid = me.admin ? (ui.meineZ || (db.zeichner.find(z => z.aktiv)?.id || "")) : myZid();
+  const admin = !!me.admin; const w = prioW();
+  const zopts = db.zeichner.filter(z => z.aktiv).map(z => `<option value="${z.id}" ${zid === z.id ? "selected" : ""}>${esc(z.name)}</option>`).join("");
+  const head = `<div class="filters" style="align-items:center">${admin ? `<select id="meineZ" title="Zeichner">${zopts}</select>` : ""}
+    <span class="spacer"></span>
+    <span class="hint" style="margin:0">Gewichtung: Termin ${admin ? `<input type="number" id="prioT" value="${w.termin}" min="0" style="width:64px">` : `<b>${w.termin}</b>`} % · Aufwand ${admin ? `<input type="number" id="prioA" value="${w.aufwand}" min="0" style="width:64px">` : `<b>${w.aufwand}</b>`} %</span></div>`;
+  if (!zid) return head + `<div class="panel empty">Dir ist noch kein Zeichner zugeordnet.</div>`;
+  const L = visible().filter(a => a.zeichnerId === zid && a.status !== "erledigt" && a.status !== "gezeichnet")
+    .map(a => ({ a, ...prioScore(a) }))
+    .sort((x, y) => y.tot - x.tot || String(x.c.deadline || "9").localeCompare(String(y.c.deadline || "9")));
+  if (!L.length) return head + `<div class="panel empty">Keine offenen Aufträge.</div>`;
+  const rows = L.map((r, i) => {
+    const a = r.a, c = r.c; const unread = (db.nachrichten || []).filter(n => n.auftragId === a.id && n.vonUid !== me.uid && isUnread(n)).length;
+    const lvl = r.overdue ? "rot" : r.days <= 5 ? "gelb" : "gruen";
+    return `<div class="ocard ${lvl}" data-open="${a.id}" style="grid-template-columns:70px minmax(0,1fr) 210px">
+      <div><div class="gzadate" style="font-size:22px">${i + 1}</div><div class="reason">Priorität</div></div>
+      <div class="main" style="min-width:0"><div class="ttl">${esc(a.nr || "")} · ${esc(objName(a))}</div>
+        <div class="sub">${esc(a.kunde || "")}${a.ort ? " · " + esc(a.ort) : ""}</div>
+        <div style="margin-top:4px;font-size:13px"><b>Stand:</b> ${esc(STATUS_KURZ[a.status] || a.status)} · <b>Nächster Schritt:</b> ${esc(NEXT_STEP[a.status] || "")}</div>
+        ${unread ? `<div style="margin-top:4px;font-size:12.5px;color:#25d366;font-weight:700">● ${unread} neue Nachricht${unread > 1 ? "en" : ""}</div>` : ""}</div>
+      <div><div class="reason"><small>${esc(c.dlLabel || "GZA bis")}</small></div><b style="font-family:var(--num);font-size:18px">${c.ok ? fmtD(c.deadline) : "–"}</b>
+        <div class="reason">Lieferung ${fmtD(a.liefer)}</div>
+        <div class="reason">Rest ${fmtH(r.rem)} Zeichnen</div></div></div>`;
+  }).join("");
+  return head + `<p class="hint" style="margin:0 0 10px">Sortiert nach Priorität: zuerst Termin, dann Aufwand. Überfällige Aufträge stehen oben.</p><div class="cards">${rows}</div>`;
+}
+document.addEventListener("change", e => {
+  if (e.target.id === "meineZ") { ui.meineZ = e.target.value; return render(); }
+  if (e.target.id === "prioT" || e.target.id === "prioA") {
+    db.settings.prioW = { termin: Number(document.getElementById("prioT")?.value) || 0, aufwand: Number(document.getElementById("prioA")?.value) || 0 };
+    save(); render();
+  }
+});
+
 const CHAT_CSS = `<style>
 .chat{display:grid;grid-template-columns:320px minmax(0,1fr);height:calc(100vh - 170px);min-height:440px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
 .chat-list{border-right:1px solid var(--line);overflow:auto;min-width:0}
